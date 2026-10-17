@@ -14,10 +14,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ success: false, error: 'No access code provided.' });
   }
 
-  console.log('ENV CHECK - KV_REST_API_URL:', !!process.env.KV_REST_API_URL);
-  console.log('ENV CHECK - KV_REST_API_TOKEN:', !!process.env.KV_REST_API_TOKEN);
-  console.log('ENV CHECK - UPSTASH_REDIS_REST_URL:', !!process.env.UPSTASH_REDIS_REST_URL);
-  console.log('ENV CHECK - UPSTASH_REDIS_REST_TOKEN:', !!process.env.UPSTASH_REDIS_REST_TOKEN);
 
   const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -31,10 +27,8 @@ export default async function handler(req, res) {
 
   try {
     const key = 'session:' + password.trim().toLowerCase();
-    console.log('Looking up key:', key);
 
     const raw = await redis.get(key);
-    console.log('Raw value from Redis:', JSON.stringify(raw), typeof raw);
 
     if (raw === null || raw === undefined) {
       return res.status(401).json({ success: false, error: 'Invalid access code. Please check your code or contact brandon@4thdmc.com.' });
@@ -53,7 +47,6 @@ export default async function handler(req, res) {
     }
 
     const remaining = session.limit - session.used;
-    console.log('Session valid. Limit:', session.limit, 'Used:', session.used, 'Remaining:', remaining);
 
     return res.status(200).json({
       success: true,
