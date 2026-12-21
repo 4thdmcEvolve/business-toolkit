@@ -124,11 +124,10 @@ export default async function handler(req, res) {
           engagement_start: client.start, engagement_end: client.end,
           completed_work: m.work, what_changed: m.changes, waiting_on_client: m.waiting,
           compliance_and_approvals: m.compliance, system_status: m.systems, next_month_priorities: m.next,
-          metrics: s.metrics.map(x => ({
+          // Only numbers recorded this month reach the writer, so there is nothing to pad out.
+          metrics: s.metrics.filter(x => x.latest && x.latest.month === b.month).map(x => ({
             name: x.label, unit: x.unit, better_when: x.better === 'up' ? 'higher' : 'lower', starting_point: x.baseline, target: x.target,
-            this_month: x.latest && x.latest.month === b.month ? x.latest.value : 'not recorded this month',
-            change_from_start: x.latest && x.latest.month === b.month ? x.change : null,
-            percent_change: x.latest && x.latest.month === b.month ? x.pct : null, direction: x.latest && x.latest.month === b.month ? x.direction : null
+            this_month: x.latest.value, change_from_start: x.change, percent_change: x.pct, direction: x.direction
           })),
           revenue_impact_this_month: LEAKS.map(([k, label]) => ({ category: label, ...(m.leaks[k] || {}) })).filter(l => l.basis !== 'none' || l.note),
           revenue_impact_to_date: { measured: s.measured, estimated: s.estimated }
@@ -141,13 +140,19 @@ ${JSON.stringify(facts, null, 1)}
 </facts>
 
 RULES
-- Never invent work, results, numbers, dates or causes. Copy every number exactly as given and do no new arithmetic.
-- If a section has no facts, write "Nothing recorded this month." under it.
-- Revenue marked "measured" may be stated as recorded. Revenue marked "estimated" must be called an estimate every time. If there is none, say plainly that no recovered revenue has been recorded yet.
+- Every sentence must trace to a specific fact above. If you cannot point to the fact, delete the sentence. A short report is a good report.
+- Never invent work, results, numbers, dates, causes or plans. Copy every number exactly as given and do no new arithmetic.
+- If a section has no facts, write only "Nothing recorded this month." under it and move on. Do not explain why, reassure, or say what will happen later.
+- No filler: no comments on how things are going, how early it is, what is normal or expected, or how the relationship feels, unless the facts say it.
+- Do not promise or suggest future work, calls or dates beyond next_month_priorities.
+- Do not say a list is complete or that these are the only things left.
+- Keep the status words from the facts. Tested is not live, built is not in use, and spoken agreement is not written approval. If two facts conflict, report the more cautious one.
+- Say each thing once, in the section where it belongs. The Short Version is two or three sentences that restate facts from the sections below.
+- Revenue marked "measured" may be stated as recorded. Revenue marked "estimated" must be called an estimate every time. If there is none, write only "No recovered revenue has been recorded yet."
 - Do not claim the work caused a change unless the facts say so.
-- If a number got worse, say so plainly and calmly.
+- If a number got worse, say so plainly.
 - Do not mention fees, leak ranges from the audit, or upgrades.
-${client.regulated ? '- This client is in a regulated industry. State approval status exactly as recorded and never imply that something is approved or live unless the facts say it is.\n' : ''}- Write to the client as "you" and as Brandon ("I"). Plain, warm, direct. Short paragraphs. No hype, no em dashes. One to two pages at most.
+${client.regulated ? '- This client is in a regulated industry. State approval status exactly as recorded and never imply that something is approved or live unless the facts say it is.\n' : ''}- Write to the client as "you" and as Brandon ("I"). Plain and direct. Short sentences. No hype, no em dashes. One page if the facts fit.
 
 FORMAT: plain text. Put each heading on its own line starting with "## ", and list items on lines starting with "- ". No other markdown and no tables. Use these headings in this order:
 ## The Short Version
