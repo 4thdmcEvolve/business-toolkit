@@ -1,12 +1,15 @@
 {
   "version": 2,
   "builds": [
-    { "src": "index.html", "use": "@vercel/static" },
+    { "src": "*.html", "use": "@vercel/static" },
     { "src": "api/*.js", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "/api/auth", "dest": "/api/auth.js" },
-    { "src": "/api/generate", "dest": "/api/generate.js" },
+    { "src": "/api/(auth|generate|referral|tracker|checkin)", "dest": "/api/$1.js" },
+    { "src": "/(toolkit|referral|tracker|checkin)/?", "dest": "/$1.html" },
+    { "src": "/", "has": [{ "type": "host", "value": "businesstoolkit.4thdmc.space" }], "dest": "/toolkit.html" },
+    { "src": "/", "has": [{ "type": "host", "value": "referralrequest.4thdmc.space" }], "dest": "/referral.html" },
+    { "src": "/", "has": [{ "type": "host", "value": "evolvetracker.4thdmc.space" }], "dest": "/tracker.html" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

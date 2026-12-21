@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { codeAllows } from '../lib/shared.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -8,7 +9,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { password } = req.body;
+  const { password, tool = 'review' } = req.body || {};
 
   if (!password) {
     return res.status(400).json({ success: false, error: 'No access code provided.' });
@@ -44,6 +45,10 @@ export default async function handler(req, res) {
     if (!session || typeof session.limit === 'undefined') {
       console.error('Could not parse session:', raw);
       return res.status(500).json({ success: false, error: 'Session data error. Contact brandon@4thdmc.com.' });
+    }
+
+    if (!codeAllows(session, tool)) {
+      return res.status(403).json({ success: false, error: 'This code does not include this tool. Contact brandon@4thdmc.com to add it.' });
     }
 
     const remaining = session.limit - session.used;

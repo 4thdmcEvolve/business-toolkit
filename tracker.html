@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Evolve Results Tracker | 4THDMC | EVOLVE LLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B3A6B;--gold:#C9A84C;--line:#e2e2dc;--mute:#666;--good:#166534;--bad:#b42318}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Inter,system-ui,sans-serif;background:#f4f3f0;color:#1a1a1a;font-size:14px;line-height:1.55}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+header b{letter-spacing:.06em;font-size:13px}header b i{color:var(--gold);font-style:normal}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header button{background:none;border:0;color:#fff;font:inherit;padding:7px 12px;border-radius:6px;cursor:pointer}
+header button:hover{background:rgba(255,255,255,.14)}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;color:var(--navy);line-height:1.25}h2{font-size:17px;color:var(--navy);margin-bottom:12px}
+.sub{color:var(--mute);margin-top:4px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:16px}
+.btn{font:inherit;font-weight:600;background:var(--navy);color:#fff;border:1.5px solid var(--navy);border-radius:7px;padding:9px 16px;cursor:pointer}
+.btn:hover{background:#152e56}.btn.alt{background:#fff;color:var(--navy)}.btn.alt:hover{background:#e8edf5}
+.btn.small{padding:5px 11px;font-size:13px}.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;font-weight:500;color:#444;font-size:13px}
+label>input,label>select,label>textarea{margin-top:5px;display:block}
+label>input[type=checkbox]{margin:0}
+input,select,textarea{font:inherit;width:100%;padding:8px 11px;border:1.5px solid #d9d9d2;border-radius:7px;background:#fff;color:#1a1a1a}
+label>input[type=checkbox],input[type=checkbox]{width:16px;height:16px;flex:none;margin:0}
+textarea{min-height:84px;resize:vertical}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:14px}
+.tick{display:flex;gap:9px;align-items:center;font-weight:400}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:500;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--mute)}
+.tabs button[aria-current=true]{color:var(--navy);border-color:var(--gold);font-weight:600}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #efefea;vertical-align:middle}tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.better{color:var(--good);font-weight:600}.worse{color:var(--bad);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:#eceae4;color:#555;margin:2px 4px 2px 0}
+.pill.due{background:#fdf0d5;color:#7a4b00}.pill.ok{background:#e3f3e8;color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}.stat b{display:block;font-size:24px;color:var(--navy);font-variant-numeric:tabular-nums}.stat span{color:var(--mute);font-size:13px}
+.note{background:#fff8e6;border:1px solid #ecd9a0;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#5f4a0e}
+.err{color:var(--bad);min-height:20px;margin-top:8px}
+.link{background:none;border:0;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;text-align:left;padding:0;text-decoration:underline;text-underline-offset:3px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:8px}
+#report{min-height:520px;line-height:1.65}
+.gate{max-width:400px;margin:8vh auto}
+#print{display:none}
+@media print{body{background:#fff}header,main,#toast{display:none!important}#print{display:block;font-size:11.5pt;line-height:1.55}#print h1{font-size:19pt}#print h2{font-size:13pt;margin:14pt 0 4pt}#print p,#print li{margin-bottom:5pt}#print ul{padding-left:18pt}#print .foot{margin-top:22pt;font-size:9pt;color:#555}}
+</style>
+</head>
+<body>
+<header><b>4THDMC <i>|</i> EVOLVE LLC</b><span>Evolve Results Tracker</span><nav id="nav" hidden><button data-go="clients">Clients</button><button data-go="codes">Access codes</button><button data-go="lock">Lock</button></nav></header>
+<main id="app"></main><div id="print"></div><div id="toast" role="status" hidden></div>
+<script>
+const app = document.getElementById('app'), $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const LEAKS = [['lead_acquisition','Lead Acquisition'],['conversion','Conversion'],['retention','Retention'],['pricing_margin','Pricing and Margin'],['expansion_revenue','Expansion Revenue'],['trust_visibility','Trust and Visibility']];
+const NOTES = [['work','What we completed'],['changes','What changed in the business'],['waiting','Waiting on the client'],['compliance','Compliance and approvals'],['systems','Status of what we built'],['next','Priorities for next month']];
+const M = (id, label, unit, better) => ({ id, label, unit, better, baseline: null, target: null });
+const SETS = {
+  followup: ['Sales and follow-up', [M('new_leads','New leads','number','up'), M('proposals_sent','Proposals or quotes sent','number','up'), M('followup_touches','Average follow-up touches before closing a lead','number','up'), M('open_no_next','Open opportunities with no next step','number','down'), M('won','New clients won','number','up'), M('no_shows','No-shows and cancellations','number','down'), M('referrals_logged','Referrals received','number','up')]],
+  capacity: ['Time and capacity', [M('hours_worked','Hours worked','hours','down'), M('jobs_booked','Jobs, trips or projects booked','number','up'), M('research_hours','Research and prep hours','hours','down'), M('income','Income','money','up')]],
+  trust: ['Reviews and visibility', [M('reviews_total','Total public reviews','number','up'), M('review_requests','Review requests sent','number','up'), M('profile_views','Business profile views','number','up')]]
+};
+let key = sessionStorage.getItem('tracker-key') || '', D = null, tab = 'results', month = '', dirty = false;
+
+const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const shift = (m, by) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + by, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const nice = m => m ? new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
+// Until the 10th you are usually finishing last month.
+const workMonth = () => new Date().getDate() <= 10 ? shift(thisMonth(), -1) : thisMonth();
+const fmt = (v, u) => v === null || v === undefined ? '–' : (u === 'money' ? (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + (u === 'percent' ? '%' : u === 'hours' ? ' hr' : u === 'days' ? ' days' : ''));
+const range = l => l.low === null && l.high === null ? 'Not quantified' : l.low === l.high || l.high === null ? fmt(l.low, 'money') : fmt(l.low, 'money') + ' to ' + fmt(l.high, 'money');
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 3200); }
+async function api(action, body = {}) {
+  let d;
+  try {
+    const r = await fetch('/api/tracker', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ action, ...body }) });
+    d = await r.json();
+    if (r.status === 401) { key = ''; sessionStorage.removeItem('tracker-key'); login(d.error); throw new Error(d.error); }
+  } catch (e) { throw new Error(e instanceof SyntaxError || e instanceof TypeError ? 'Connection problem. Nothing was saved.' : e.message); }
+  if (!d.success) throw new Error(d.error);
+  return d;
+}
+async function run(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { const x = $('err'); if (x) x.textContent = e.message; else toast(e.message); }
+  if (btn && btn.isConnected) btn.disabled = false;
+}
+const leaveOk = () => !dirty || confirm('You have unsaved changes. Leave without saving?');
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+app.addEventListener('input', e => { if (e.target.closest('[data-form]')) dirty = true; });
+
+function login(msg = '') {
+  $('nav').hidden = true; dirty = false;
+  app.innerHTML = `<form class="card gate" id="f"><h2>Owner access</h2><label>Tracker key<input id="k" type="password" autocomplete="current-password"></label><div class="err" id="err" role="alert">${esc(msg)}</div><button class="btn">Open tracker</button></form>`;
+  $('f').onsubmit = e => { e.preventDefault(); key = $('k').value; run(e.submitter, async () => { await clients(); sessionStorage.setItem('tracker-key', key); }); };
+}
+$('nav').onclick = e => {
+  const go = e.target.dataset.go; if (!go || !leaveOk()) return; dirty = false;
+  if (go === 'lock') { key = ''; sessionStorage.removeItem('tracker-key'); D = null; $('print').innerHTML = ''; login(); }
+  else run(null, go === 'codes' ? codes : clients);
+};
+
+async function clients() {
+  const { clients: list } = await api('list'); $('nav').hidden = false; D = null; const last = shift(thisMonth(), -1);
+  const flags = c => {
+    const out = [];
+    if (c.submitted.length) out.push(['due', 'New numbers from client']);
+    if (c.missingBaselines) out.push(['due', c.missingBaselines + ' starting number' + (c.missingBaselines > 1 ? 's' : '') + ' missing']);
+    const active = c.start && last >= c.start && (!c.end || last <= c.end);
+    if (active && !c.recorded.includes(last)) out.push(['due', nice(last) + ' not recorded']);
+    else if (active && !c.finals.includes(last)) out.push(['due', nice(last) + ' report not final']);
+    if (!out.length) out.push(['ok', 'Up to date']);
+    return out.map(([k, t]) => `<span class="pill ${k}">${esc(t)}</span>`).join('');
+  };
+  app.innerHTML = `<div class="top"><div><h1>Clients</h1><p class="sub">Starting numbers, monthly results and reports for every Evolve client.</p></div><div class="row"><label class="btn alt" style="color:var(--navy);font-size:14px">Import file<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn" id="new">Add client</button></div></div><div class="err" id="err" role="alert"></div>
+  ${list.length ? `<div class="card scroll"><table><thead><tr><th>Client</th><th>Engagement</th><th>Needs attention</th><th class="n">Measured revenue</th><th class="n">Estimated revenue</th></tr></thead><tbody>${list.map(c => `<tr><td><button class="link" data-id="${esc(c.id)}">${esc(c.business)}</button><div class="sub">${esc(c.contact)}</div></td><td>${esc(c.tier || '–')}<div class="sub">${c.start ? esc(nice(c.start)) + ' to ' + (c.end ? esc(nice(c.end)) : 'open') : ''}</div></td><td>${flags(c)}</td><td class="n">${c.totals ? fmt(c.totals.measured, 'money') : '–'}</td><td class="n">${c.totals ? fmt(c.totals.estimated, 'money') : '–'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card"><h2>No clients yet</h2><p>Add one by hand, or import the JSON file from the Revenue Leak Audit or the Begin Session Tool to bring their leak ranges in.</p></div>`}`;
+  $('new').onclick = () => edit({ metrics: [], leaks: {} });
+  $('imp').onchange = async e => { try { edit(fromFile(JSON.parse(await e.target.files[0].text()))); toast('Imported. Check it over, then save.'); } catch (x) { $('err').textContent = 'That file could not be read as a Begin or Revenue Leak export.'; } };
+  app.querySelectorAll('[data-id]').forEach(b => b.onclick = () => run(null, () => open_(b.dataset.id, 'results')));
+}
+function fromFile(j) {
+  if (j.evolve_client) return j.evolve_client;
+  const short = { lead_acquisition:'lead', conversion:'conversion', retention:'retention', pricing_margin:'pricing', expansion_revenue:'expansion', trust_visibility:'trust' };
+  if (!j.calculator_benchmarks && !j.benchmarks && !j.estimates) throw 0;
+  const leaks = {}, n = v => v === '' || v === undefined || v === null || isNaN(+v) ? null : +v;
+  for (const [k] of LEAKS) {
+    const s = short[k], a = (j.calculator_benchmarks || {})[k] || {}, est = j.estimates || {}, ben = j.benchmarks || {};
+    const low = n(est[s + '_low']) ?? n(ben[s + '_low']) ?? n(a.low), high = n(est[s + '_high']) ?? n(ben[s + '_high']) ?? n(a.high);
+    const st = (j.statuses || {})[s];
+    leaks[k] = { low, high, active: st ? st === 'leak' : (high || low || 0) > 0 };
+  }
+  return { business: j.business_name || '', contact: j.client_name || '', leaks, metrics: [] };
+}
+
+async function open_(id, t) { D = await api('get', { id }); D.id = id; tab = t || tab; month = month && t !== 'results' ? month : workMonth(); draw(); }
+async function reload() { const m = month; D = { ...(await api('get', { id: D.id })), id: D.id }; month = m; dirty = false; }
+function draw() {
+  dirty = false; const c = D.client;
+  app.innerHTML = `<div class="top"><div><h1>${esc(c.business)}</h1><p class="sub">${esc([c.contact, c.tier, c.start && nice(c.start) + ' to ' + (c.end ? nice(c.end) : 'open')].filter(Boolean).join(' · '))}</p></div></div>
+  <div class="tabs">${[['results','Results'],['month','Record a month'],['report','Monthly report'],['setup','Setup']].map(([k, t]) => `<button data-tab="${k}" aria-current="${k === tab}">${t}</button>`).join('')}</div><div id="body"></div>`;
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === tab || !leaveOk()) return; tab = b.dataset.tab; draw(); });
+  ({ results, month: monthForm, report, setup })[tab]();
+}
+function spark(m) {
+  if (m.points.length < 2) return '';
+  const v = m.points.map(p => p.value).concat(m.baseline === null ? [] : [m.baseline]), lo = Math.min(...v), hi = Math.max(...v), y = x => hi === lo ? 15 : 27 - (x - lo) / (hi - lo) * 24, x = i => 3 + i * 94 / (m.points.length - 1);
+  return `<svg width="100" height="30" viewBox="0 0 100 30" role="img" aria-label="${esc(m.points.map(p => nice(p.month) + ': ' + fmt(p.value, m.unit)).join(', '))}"><title>${esc(m.points.map(p => nice(p.month) + ': ' + fmt(p.value, m.unit)).join('\n'))}</title>${m.baseline === null ? '' : `<line x1="0" x2="100" y1="${y(m.baseline)}" y2="${y(m.baseline)}" stroke="#C9A84C" stroke-dasharray="3 3"/>`}<polyline points="${m.points.map((p, i) => x(i) + ',' + y(p.value)).join(' ')}" fill="none" stroke="#1B3A6B" stroke-width="2"/><circle cx="${x(m.points.length - 1)}" cy="${y(m.latest.value)}" r="3" fill="#1B3A6B"/></svg>`;
+}
+function results() {
+  const s = D.summary, have = Object.keys(D.months).length;
+  $('body').innerHTML = `${s.missingBaselines.length ? `<div class="note"><b>Starting numbers missing:</b> ${esc(s.missingBaselines.join(', '))}. Without them there is nothing to compare results to. Add them in Setup.</div>` : ''}
+  <div class="stats"><div class="stat"><b>${fmt(s.measured, 'money')}</b><span>Measured revenue recorded</span></div><div class="stat"><b>${fmt(s.estimated, 'money')}</b><span>Estimated revenue impact</span></div><div class="stat"><b>${fmt(s.fees, 'money')}</b><span>Client fees through ${esc(nice(s.upTo))}</span></div><div class="stat"><b>${have}</b><span>Month${have === 1 ? '' : 's'} recorded</span></div></div>
+  <div class="card"><h2>Numbers against the starting point</h2>${s.metrics.length ? `<div class="scroll"><table><thead><tr><th>Number</th><th class="n">Start</th><th class="n">Latest</th><th class="n">Change</th><th class="n">Target</th><th>Trend</th></tr></thead><tbody>${s.metrics.map(m => `<tr><td>${esc(m.label)}</td><td class="n">${fmt(m.baseline, m.unit)}</td><td class="n">${m.latest ? fmt(m.latest.value, m.unit) + `<div class="sub">${esc(nice(m.latest.month))}</div>` : '–'}</td><td class="n ${m.direction}">${m.change === null ? '–' : (m.change > 0 ? '+' : '') + fmt(m.change, m.unit) + `<div>${m.direction === 'same' ? 'No change' : m.direction === 'better' ? 'Better' : 'Worse'}${m.pct === null || m.direction === 'same' ? '' : ' (' + (m.pct > 0 ? '+' : '') + m.pct + '%)'}</div>`}</td><td class="n">${fmt(m.target, m.unit)}</td><td>${spark(m)}</td></tr>`).join('')}</tbody></table></div><p class="sub">Trend: blue is monthly results, dashed gold is the starting number.</p>` : '<p>No numbers chosen yet. Pick what to track in Setup.</p>'}</div>
+  <div class="card"><h2>Revenue by leak category</h2><div class="scroll"><table><thead><tr><th>Category</th><th class="n">Begin estimate per year</th><th class="n">Measured to date</th><th class="n">Estimated to date</th></tr></thead><tbody>${s.leaks.map(l => `<tr><td>${esc(l.label)} ${l.active ? '<span class="pill">Active</span>' : ''}</td><td class="n">${range(l)}</td><td class="n">${fmt(l.measured, 'money')}</td><td class="n">${fmt(l.estimated, 'money')}</td></tr>`).join('')}</tbody></table></div><p class="sub">Begin ranges are diagnostic estimates, not promised results. Measured means you can point to the deal or payment.</p></div>`;
+}
+const monthPick = id => `<label>Month<input type="month" id="${id}" value="${month}" style="width:190px"></label>`;
+function pickMonth(e) { const v = e.target.value; if (!/^20\d\d-\d\d$/.test(v) || !leaveOk()) { e.target.value = month; return; } month = v; draw(); }
+function monthForm() {
+  const m = D.months[month] || { values: {}, leaks: {} }, sub = D.submitted[month], c = D.client;
+  let used = false;
+  $('body').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end">${monthPick('mp')}<span class="pill ${D.months[month] ? 'ok' : ''}">${D.months[month] ? 'Saved' : 'Not saved yet'}</span></div></div>
+  ${sub ? `<div class="note"><b>${esc(c.contact || c.business)} sent numbers for ${esc(nice(month))}.</b> ${esc(c.metrics.filter(x => sub.values[x.id] !== undefined).map(x => x.label + ': ' + fmt(sub.values[x.id], x.unit)).join('; '))}${sub.note ? '<br>Note: ' + esc(sub.note) : ''}<div style="margin-top:10px"><button class="btn small" id="use">Use these numbers</button></div></div>` : Object.keys(D.submitted).length ? `<div class="note">The client also sent numbers for ${esc(Object.keys(D.submitted).map(nice).join(', '))}.</div>` : ''}
+  <form data-form id="f"><div class="card"><h2>Numbers for the month</h2>${c.metrics.length ? `<div class="fields">${c.metrics.map(x => `<label>${esc(x.label)}<input type="number" step="any" data-v="${esc(x.id)}" value="${esc(m.values[x.id] ?? '')}" placeholder="Start: ${esc(fmt(x.baseline, x.unit))}"></label>`).join('')}</div>` : '<p>Pick what to track in Setup first.</p>'}</div>
+  <div class="card"><h2>Revenue impact this month</h2><p class="sub" style="margin-bottom:10px">Use "Measured" only when you can point to the deal or payment.</p><div class="scroll"><table><tbody>${LEAKS.filter(([k]) => c.leaks[k].active || (m.leaks[k] && m.leaks[k].basis !== 'none')).map(([k, t]) => { const l = m.leaks[k] || {}; return `<tr data-leak="${k}"><td style="min-width:150px">${t}</td><td style="min-width:150px"><select data-b aria-label="${t}: basis">${[['none','Nothing yet'],['estimated','Estimated'],['measured','Measured']].map(([v, n]) => `<option value="${v}" ${l.basis === v ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td style="min-width:130px"><input data-a type="number" step="any" aria-label="${t}: amount" placeholder="Amount $" value="${esc(l.amount ?? '')}"></td><td style="min-width:240px"><input data-n aria-label="${t}: how you know" placeholder="How you know" value="${esc(l.note || '')}"></td></tr>`; }).join('') || '<tr><td>No active leak categories. Mark them in Setup.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h2>What happened</h2><p class="sub" style="margin-bottom:12px">Quick notes are fine. The report draft is written from these. Leave out the names of your client's customers.</p><div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">${NOTES.map(([k, t]) => `<label>${t}<textarea data-t="${k}">${esc(m[k])}</textarea></label>`).join('')}</div><button class="btn">Save ${esc(nice(month))}</button><div class="err" id="err" role="alert"></div></div></form>`;
+  $('mp').onchange = pickMonth;
+  if (sub) $('use').onclick = () => { for (const k in sub.values) { const i = $('f').querySelector(`[data-v="${CSS.escape(k)}"]`); if (i) i.value = sub.values[k]; } used = true; dirty = true; toast('Filled in. Save the month to keep them.'); };
+  $('f').onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
+    const data = { values: {}, leaks: { ...m.leaks } }, f = $('f');
+    f.querySelectorAll('[data-v]').forEach(i => data.values[i.dataset.v] = i.value);
+    f.querySelectorAll('[data-leak]').forEach(r => { const basis = r.querySelector('[data-b]').value, amount = r.querySelector('[data-a]').value; if (basis === 'none' && amount !== '') throw new Error('Choose Estimated or Measured for each amount you entered.'); data.leaks[r.dataset.leak] = { basis, amount, note: r.querySelector('[data-n]').value }; });
+    f.querySelectorAll('[data-t]').forEach(i => data[i.dataset.t] = i.value);
+    await api('saveMonth', { id: D.id, month, data, usedSubmission: used }); await reload(); draw(); toast(nice(month) + ' saved');
+  }); };
+}
+function reportHtml(text, head) {
+  let out = head ? `<h1>${esc(D.client.business)}</h1><p>Monthly report for ${esc(nice(month))}<br>Prepared by Brandon Russell, 4THDMC | EVOLVE LLC</p>` : '', list = false;
+  for (const line of text.split('\n')) {
+    const t = line.trim(), li = /^[-•*] /.test(t);
+    if (list && !li) { out += '</ul>'; list = false; }
+    if (!t) continue;
+    if (t.startsWith('#')) out += `<h2>${esc(t.replace(/^#+\s*/, ''))}</h2>`;
+    else if (li) { if (!list) { out += '<ul>'; list = true; } out += `<li>${esc(t.slice(2))}</li>`; }
+    else out += `<p>${esc(t)}</p>`;
+  }
+  return out + (list ? '</ul>' : '') + '<p class="foot">4THDMC | EVOLVE LLC | Begin Anyway. Evolve Always. Repeat Forever.</p>';
+}
+function report() {
+  const r = D.reports[month], has = !!D.months[month];
+  $('body').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end">${monthPick('mp')}<div class="row"><span class="pill ${r && r.status === 'final' ? 'ok' : ''}">${r ? (r.status === 'final' ? 'Final' : 'Draft') : 'No report yet'}</span><button class="btn" id="draft" ${has ? '' : 'disabled'}>${r ? 'Write a new draft' : 'Write the draft'}</button></div></div>${has ? '' : `<p class="sub" style="margin-top:10px">Record ${esc(nice(month))} first. The draft is written only from what you save there.</p>`}</div>
+  <div class="card" data-form><label>Read it, check every number, and make it yours before it goes to the client.<textarea id="report" placeholder="Your draft appears here. You can also write it yourself.">${esc(r ? r.text : '')}</textarea></label>
+  <div class="row" style="margin-top:12px"><button class="btn" id="save">Save draft</button><button class="btn alt" id="final">Mark final</button><button class="btn alt" id="copy">Copy</button><button class="btn alt" id="word">Download for Word</button><button class="btn alt" id="pdf">Print or save as PDF</button></div><div class="err" id="err" role="alert"></div></div>`;
+  $('mp').onchange = pickMonth; const text = () => $('report').value;
+  $('draft').onclick = e => { if (text().trim() && !confirm('Replace what is in the box with a new draft?')) return; const b = e.target; b.textContent = 'Writing...'; $('err').textContent = ''; run(b, async () => { try { const d = await api('draftReport', { id: D.id, month }); if ($('report')) { $('report').value = d.text; dirty = true; toast('Draft ready. It is not saved yet.'); } } finally { b.textContent = 'Write a new draft'; } }); };
+  const save = status => e => run(e.target, async () => { await api('saveReport', { id: D.id, month, text: text(), status }); await reload(); draw(); toast(status === 'final' ? 'Marked final. It has not been sent to the client.' : 'Draft saved'); });
+  $('save').onclick = save('draft'); $('final').onclick = save('final');
+  const plain = () => text().replace(/^#+\s*/gm, '');
+  $('copy').onclick = () => navigator.clipboard.writeText(plain()).then(() => toast('Copied'), () => toast('Copy was blocked. Select the text instead.'));
+  $('pdf').onclick = () => { $('print').innerHTML = reportHtml(text(), true); print(); };
+  $('word').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt;line-height:1.4}h1,h2{color:#1B3A6B}h1{font-size:20pt}h2{font-size:14pt}</style></head><body>' + reportHtml(text(), true) + '</body></html>'], { type: 'application/msword' })); a.download = (D.client.business + ' Report ' + month).replace(/[^\p{L}\p{N}._ -]/gu, '').replace(/ +/g, ' ') + '.doc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+}
+function edit(c) { D = null; dirty = true; app.innerHTML = '<div class="top"><div><h1>Add a client</h1></div></div><div id="body"></div>'; setupForm(c, null); }
+function setup() { setupForm(D.client, D.id); }
+function setupForm(c, id) {
+  const metrics = (c.metrics || []).map(m => ({ ...m })), L = k => (c.leaks || {})[k] || {};
+  const link = c.checkinToken ? location.origin + '/checkin#' + c.checkinToken : '';
+  $('body').innerHTML = `<form data-form id="f"><div class="card"><h2>Engagement</h2><div class="fields"><label>Business name<input id="business" required value="${esc(c.business)}"></label><label>Contact<input id="contact" value="${esc(c.contact)}"></label><label>Engagement<input id="tier" list="tiers" value="${esc(c.tier)}"><datalist id="tiers"><option>Evolve: Guide<option>Evolve: Guide Hybrid<option>Evolve: Build<option>Evolve: Lead<option>Repeat</datalist></label><label>First working month<input id="start" type="month" value="${esc(c.start)}"></label><label>Last working month<input id="end" type="month" value="${esc(c.end)}"></label><label>Setup fee ($)<input id="setupFee" type="number" step="any" value="${esc(c.setupFee)}"></label><label>Monthly fee ($)<input id="monthlyFee" type="number" step="any" value="${esc(c.monthlyFee)}"></label></div><label class="tick"><input type="checkbox" id="regulated" ${c.regulated ? 'checked' : ''}> Regulated industry (adds a compliance section to every report)</label></div>
+  <div class="card"><h2>Numbers to track</h2><p class="sub" style="margin-bottom:12px">Five or six is plenty. Pick ones the client can actually look up every month.</p><div class="scroll"><table><thead><tr><th style="min-width:260px">Number</th><th>Type</th><th>Better when</th><th>Start</th><th>Target</th><th></th></tr></thead><tbody id="ms"></tbody></table></div><div class="row" style="margin-top:12px"><button type="button" class="btn alt small" id="addm">Add a number</button>${Object.entries(SETS).map(([k, [t]]) => `<button type="button" class="btn alt small" data-set="${k}">Add set: ${t}</button>`).join('')}</div><label style="margin-top:14px">Where the starting numbers came from<textarea id="baselineNote" placeholder="e.g. CRM export for the last 90 days, confirmed on the January 5 call">${esc(c.baselineNote)}</textarea></label></div>
+  <div class="card"><h2>Leak categories from Begin</h2><div class="scroll"><table><thead><tr><th>Working on it</th><th>Category</th><th>Low, per year ($)</th><th>High, per year ($)</th></tr></thead><tbody>${LEAKS.map(([k, t]) => `<tr data-l="${k}"><td><input type="checkbox" data-on aria-label="Working on ${t}" ${L(k).active ? 'checked' : ''}></td><td>${t}</td><td><input data-lo type="number" step="any" aria-label="${t} low" value="${esc(L(k).low)}"></td><td><input data-hi type="number" step="any" aria-label="${t} high" value="${esc(L(k).high)}"></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><button class="btn">Save client</button><div class="err" id="err" role="alert"></div></div></form>
+  ${id ? `<div class="card"><h2>Monthly check-in link</h2><p>Send this to the client and they enter their own numbers. You review them before they count. The link shows the names of the numbers you track, and none of their results.</p>${link ? `<input readonly id="lk" aria-label="Check-in link" value="${esc(link)}" style="margin:12px 0">` : ''}<div class="row" style="margin-top:10px">${link ? '<button class="btn small" id="lcopy">Copy link</button><button class="btn alt small" id="lnew">Replace link</button><button class="btn alt small" id="loff">Turn off</button>' : '<button class="btn small" id="lnew">Create link</button>'}</div></div>
+  <div class="card"><h2>Delete client</h2><p>This removes every month and report for this client. It cannot be undone.</p><div class="row" style="margin-top:10px"><input id="dc" aria-label="Type the business name to confirm" placeholder="Type the business name" style="max-width:300px"><button class="btn danger small" id="del">Delete</button></div></div>` : ''}`;
+  const read = () => $('ms').querySelectorAll('tr[data-i]').forEach(r => { const m = metrics[r.dataset.i]; r.querySelectorAll('[data-k]').forEach(i => m[i.dataset.k] = i.value); });
+  const rows = () => { $('ms').innerHTML = metrics.map((m, i) => `<tr data-i="${i}"><td><input data-k="label" aria-label="Name" value="${esc(m.label)}"></td><td><select data-k="unit" aria-label="Type" style="width:110px">${[['number','Count'],['money','Dollars'],['hours','Hours'],['days','Days'],['percent','Percent']].map(([v, t]) => `<option value="${v}" ${m.unit === v ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><select data-k="better" aria-label="Better when" style="width:100px"><option value="up">Higher</option><option value="down" ${m.better === 'down' ? 'selected' : ''}>Lower</option></select></td><td><input data-k="baseline" type="number" step="any" aria-label="Start" style="width:110px" value="${esc(m.baseline)}"></td><td><input data-k="target" type="number" step="any" aria-label="Target" style="width:110px" value="${esc(m.target)}"></td><td><button type="button" class="btn alt small" data-x="${i}">Remove</button></td></tr>`).join(''); };
+  rows();
+  const add = list => { read(); list.forEach(m => { if (m.id && metrics.some(x => x.id === m.id)) return; metrics.push({ ...m, id: m.id || 'n' + Date.now().toString(36) + metrics.length }); }); rows(); dirty = true; };
+  $('addm').onclick = () => add([M('', '', 'number', 'up')]);
+  $('body').querySelectorAll('[data-set]').forEach(b => b.onclick = () => add(SETS[b.dataset.set][1]));
+  $('ms').onclick = e => { const x = e.target.dataset.x; if (x === undefined) return; read(); if (Object.values((D && D.months) || {}).some(m => m.values[metrics[x].id] !== undefined) && !confirm('Months already recorded for this number will stop showing. Remove it?')) return; metrics.splice(x, 1); rows(); dirty = true; };
+  $('f').onsubmit = e => { e.preventDefault(); read(); run(e.submitter, async () => {
+    const client = { metrics, leaks: {}, regulated: $('regulated').checked };
+    ['business','contact','tier','start','end','setupFee','monthlyFee','baselineNote'].forEach(k => client[k] = $(k).value);
+    $('f').querySelectorAll('[data-l]').forEach(r => client.leaks[r.dataset.l] = { active: r.querySelector('[data-on]').checked, low: r.querySelector('[data-lo]').value, high: r.querySelector('[data-hi]').value });
+    const d = await api('saveClient', { id: id || undefined, client }); await open_(d.id, 'setup'); toast('Client saved');
+  }); };
+  if (!id) return;
+  const again = off => e => { if (dirty) return toast('Save your changes first.'); if (link && !confirm('The current link will stop working. Continue?')) return; run(e.target, async () => { await api('checkinLink', { id, off }); await reload(); draw(); }); };
+  $('lnew').onclick = again(false);
+  if (link) { $('loff').onclick = again(true); $('lcopy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => $('lk').select()); }
+  $('del').onclick = e => run(e.target, async () => { await api('deleteClient', { id, confirm: $('dc').value }); dirty = false; await clients(); toast('Client deleted'); });
+}
+
+async function codes() {
+  const { codes: list } = await api('listCodes'); D = null; dirty = false;
+  const NAMES = { review: 'Review requests', referral: 'Referral requests' };
+  const sugg = Array.from(crypto.getRandomValues(new Uint8Array(8)), n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+  const ticks = (tools, p) => Object.entries(NAMES).map(([k, t]) => `<label class="tick" style="white-space:nowrap"><input type="checkbox" data-tool="${k}" ${tools.includes(k) ? 'checked' : ''} aria-label="${p}${t}"> ${t}</label>`).join('');
+  app.innerHTML = `<div class="top"><div><h1>Access codes</h1><p class="sub">For the Review Request and Referral Request generators. One code can open both, sharing one limit.</p></div></div>
+  <form class="card" id="nf"><h2>New code</h2><div class="fields"><label>Who it is for<input name="label" required placeholder="Client or business"></label><label>Code<input name="code" required value="${sugg}"></label><label>Number of requests<input name="limit" type="number" min="1" max="10000" value="50" required></label></div><div class="row" style="gap:20px">${ticks(['review','referral'], '')}<button class="btn">Create code</button></div><div class="err" id="err" role="alert"></div></form>
+  <div class="card scroll"><table><thead><tr><th>Code</th><th>For</th><th class="n">Used</th><th>Limit</th><th>Opens</th><th></th></tr></thead><tbody>${list.map((c, i) => `<tr data-c="${i}"><td><code>${esc(c.code)}</code></td><td><input data-lb aria-label="For" value="${esc(c.label)}" style="min-width:140px"></td><td class="n">${esc(c.used)}</td><td><input data-li type="number" min="1" aria-label="Limit" value="${esc(c.limit)}" style="width:90px"></td><td>${ticks(c.tools, c.code + ': ')}</td><td><div class="row" style="flex-wrap:nowrap"><button class="btn alt small" data-s>Save</button><button class="btn danger small" data-d>Delete</button></div></td></tr>`).join('') || '<tr><td colspan="6">No codes yet.</td></tr>'}</tbody></table></div>`;
+  const tools = el => [...el.querySelectorAll('[data-tool]:checked')].map(x => x.dataset.tool);
+  $('nf').onsubmit = e => { e.preventDefault(); const f = e.target.elements; run(e.submitter, async () => { const code = f.code.value.trim().toLowerCase(); await api('saveCode', { isNew: true, code, label: f.label.value, limit: f.limit.value, tools: tools(e.target) }); await codes(); toast('Created: ' + code); }); };
+  app.querySelectorAll('[data-c]').forEach(r => { const c = list[r.dataset.c];
+    r.querySelector('[data-s]').onclick = e => run(e.target, async () => { await api('saveCode', { code: c.code, label: r.querySelector('[data-lb]').value, limit: r.querySelector('[data-li]').value, tools: tools(r) }); await codes(); toast('Saved'); });
+    r.querySelector('[data-d]').onclick = e => { if (confirm('Delete "' + c.code + '"? Anyone using it loses access.')) run(e.target, async () => { await api('deleteCode', { code: c.code }); await codes(); toast('Deleted'); }); };
+  });
+}
+if (key) run(null, clients).then(() => { if (!app.innerHTML) login(); }); else login();
+</script>
+</body>
+</html>

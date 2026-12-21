@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { codeAllows } from '../lib/shared.js';
 
 const ipRequests = new Map();
 const RATE_LIMIT = 30;
@@ -72,6 +73,10 @@ export default async function handler(req, res) {
       return res.status(500).json({ success: false, error: 'Session data error.' });
     }
 
+    if (!codeAllows(session, 'review')) {
+      return res.status(403).json({ success: false, error: 'This code does not include the Review Request Generator.' });
+    }
+
     if (session.used >= session.limit) {
       return res.status(403).json({
         success: false,
@@ -127,7 +132,7 @@ Return ONLY valid JSON, no markdown, no extra text:
 
     // Increment counter
     await redis.set(key, JSON.stringify({
-      limit: session.limit,
+      ...session,
       used: session.used + 1
     }));
 
