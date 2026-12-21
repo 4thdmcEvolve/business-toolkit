@@ -57,7 +57,7 @@ td{padding:10px;border-bottom:1px solid #efefea;vertical-align:middle}tr:last-ch
 </style>
 </head>
 <body>
-<header><b>4THDMC <i>|</i> EVOLVE LLC</b><span>Evolve Results Tracker</span><nav id="nav" hidden><button data-go="clients">Clients</button><button data-go="codes">Access codes</button><button data-go="lock">Lock</button></nav></header>
+<header><b>4THDMC <i>|</i> EVOLVE LLC</b><span>Evolve Results Tracker</span><nav id="nav" hidden><button data-go="clients">Clients</button><button data-go="codes">Access codes</button><button data-go="claude">Connect Claude</button><button data-go="lock">Lock</button></nav></header>
 <main id="app"></main><div id="print"></div><div id="toast" role="status" hidden></div>
 <script>
 const app = document.getElementById('app'), $ = id => document.getElementById(id);
@@ -107,13 +107,14 @@ function login(msg = '') {
 $('nav').onclick = e => {
   const go = e.target.dataset.go; if (!go || !leaveOk()) return; dirty = false;
   if (go === 'lock') { key = ''; sessionStorage.removeItem('tracker-key'); D = null; $('print').innerHTML = ''; login(); }
-  else run(null, go === 'codes' ? codes : clients);
+  else run(null, go === 'codes' ? codes : go === 'claude' ? connect : clients);
 };
 
 async function clients() {
   const { clients: list } = await api('list'); $('nav').hidden = false; D = null; const last = shift(thisMonth(), -1);
   const flags = c => {
     const out = [];
+    if (c.drafted.length) out.push(['due', 'Claude sent ' + c.drafted.map(nice).join(', ') + ' to review']);
     if (c.submitted.length) out.push(['due', 'New numbers from client']);
     if (c.missingBaselines) out.push(['due', c.missingBaselines + ' starting number' + (c.missingBaselines > 1 ? 's' : '') + ' missing']);
     const active = c.start && last >= c.start && (!c.end || last <= c.end);
@@ -166,21 +167,33 @@ function results() {
 const monthPick = id => `<label>Month<input type="month" id="${id}" value="${month}" style="width:190px"></label>`;
 function pickMonth(e) { const v = e.target.value; if (!/^20\d\d-\d\d$/.test(v) || !leaveOk()) { e.target.value = month; return; } month = v; draw(); }
 function monthForm() {
-  const m = D.months[month] || { values: {}, leaks: {} }, sub = D.submitted[month], c = D.client;
-  let used = false;
+  const m = D.months[month] || { values: {}, leaks: {} }, sub = D.submitted[month], dr = D.drafted[month], c = D.client;
+  let used = false, usedDraft = false;
   $('body').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end">${monthPick('mp')}<span class="pill ${D.months[month] ? 'ok' : ''}">${D.months[month] ? 'Saved' : 'Not saved yet'}</span></div></div>
+  ${dr ? `<div class="note"><b>Claude filled in ${esc(nice(month))} for you to review.</b> Nothing is saved until you check it and save.${dr.check ? `<div style="white-space:pre-wrap;margin-top:8px"><b>Check these first:</b>\n${esc(dr.check)}</div>` : ''}<div class="row" style="margin-top:10px"><button class="btn small" id="usedr">Fill in the form</button><button class="btn alt small" id="dropdr">Discard</button></div></div>` : Object.keys(D.drafted).length ? `<div class="note">Claude also sent ${esc(Object.keys(D.drafted).map(nice).join(', '))} to review. Change the month to see it.</div>` : ''}
   ${sub ? `<div class="note"><b>${esc(c.contact || c.business)} sent numbers for ${esc(nice(month))}.</b> ${esc(c.metrics.filter(x => sub.values[x.id] !== undefined).map(x => x.label + ': ' + fmt(sub.values[x.id], x.unit)).join('; '))}${sub.note ? '<br>Note: ' + esc(sub.note) : ''}<div style="margin-top:10px"><button class="btn small" id="use">Use these numbers</button></div></div>` : Object.keys(D.submitted).length ? `<div class="note">The client also sent numbers for ${esc(Object.keys(D.submitted).map(nice).join(', '))}.</div>` : ''}
   <form data-form id="f"><div class="card"><h2>Numbers for the month</h2>${c.metrics.length ? `<div class="fields">${c.metrics.map(x => `<label>${esc(x.label)}<input type="number" step="any" data-v="${esc(x.id)}" value="${esc(m.values[x.id] ?? '')}" placeholder="Start: ${esc(fmt(x.baseline, x.unit))}"></label>`).join('')}</div>` : '<p>Pick what to track in Setup first.</p>'}</div>
   <div class="card"><h2>Revenue impact this month</h2><p class="sub" style="margin-bottom:10px">Use "Measured" only when you can point to the deal or payment.</p><div class="scroll"><table><tbody>${LEAKS.filter(([k]) => c.leaks[k].active || (m.leaks[k] && m.leaks[k].basis !== 'none')).map(([k, t]) => { const l = m.leaks[k] || {}; return `<tr data-leak="${k}"><td style="min-width:150px">${t}</td><td style="min-width:150px"><select data-b aria-label="${t}: basis">${[['none','Nothing yet'],['estimated','Estimated'],['measured','Measured']].map(([v, n]) => `<option value="${v}" ${l.basis === v ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td style="min-width:130px"><input data-a type="number" step="any" aria-label="${t}: amount" placeholder="Amount $" value="${esc(l.amount ?? '')}"></td><td style="min-width:240px"><input data-n aria-label="${t}: how you know" placeholder="How you know" value="${esc(l.note || '')}"></td></tr>`; }).join('') || '<tr><td>No active leak categories. Mark them in Setup.</td></tr>'}</tbody></table></div></div>
   <div class="card"><h2>What happened</h2><p class="sub" style="margin-bottom:12px">Quick notes are fine. The report draft is written from these. Leave out the names of your client's customers.</p><div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">${NOTES.map(([k, t]) => `<label>${t}<textarea data-t="${k}">${esc(m[k])}</textarea></label>`).join('')}</div><button class="btn">Save ${esc(nice(month))}</button><div class="err" id="err" role="alert"></div></div></form>`;
   $('mp').onchange = pickMonth;
+  if (dr) {
+    $('usedr').onclick = () => {
+      const f = $('f');
+      if ((dirty || D.months[month]) && !confirm('Replace what is in the form with what Claude sent? Nothing is saved until you save.')) return;
+      f.querySelectorAll('[data-v]').forEach(i => { if (dr.values[i.dataset.v] !== undefined) i.value = dr.values[i.dataset.v]; });
+      f.querySelectorAll('[data-leak]').forEach(r => { const l = dr.leaks[r.dataset.leak]; if (!l || l.basis === 'none') return; r.querySelector('[data-b]').value = l.basis; r.querySelector('[data-a]').value = l.amount ?? ''; r.querySelector('[data-n]').value = l.note || ''; });
+      f.querySelectorAll('[data-t]').forEach(i => { if (dr[i.dataset.t]) i.value = dr[i.dataset.t]; });
+      usedDraft = true; dirty = true; toast('Filled in. Check it, then save the month.');
+    };
+    $('dropdr').onclick = e => { if (confirm('Discard what Claude sent for ' + nice(month) + '?')) run(e.target, async () => { await api('dropDraft', { id: D.id, month }); await reload(); draw(); toast('Discarded'); }); };
+  }
   if (sub) $('use').onclick = () => { for (const k in sub.values) { const i = $('f').querySelector(`[data-v="${CSS.escape(k)}"]`); if (i) i.value = sub.values[k]; } used = true; dirty = true; toast('Filled in. Save the month to keep them.'); };
   $('f').onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
     const data = { values: {}, leaks: { ...m.leaks } }, f = $('f');
     f.querySelectorAll('[data-v]').forEach(i => data.values[i.dataset.v] = i.value);
     f.querySelectorAll('[data-leak]').forEach(r => { const basis = r.querySelector('[data-b]').value, amount = r.querySelector('[data-a]').value; if (basis === 'none' && amount !== '') throw new Error('Choose Estimated or Measured for each amount you entered.'); data.leaks[r.dataset.leak] = { basis, amount, note: r.querySelector('[data-n]').value }; });
     f.querySelectorAll('[data-t]').forEach(i => data[i.dataset.t] = i.value);
-    await api('saveMonth', { id: D.id, month, data, usedSubmission: used }); await reload(); draw(); toast(nice(month) + ' saved');
+    await api('saveMonth', { id: D.id, month, data, usedSubmission: used, usedDraft }); await reload(); draw(); toast(nice(month) + ' saved');
   }); };
 }
 function reportHtml(text, head) {
@@ -238,6 +251,28 @@ function setupForm(c, id) {
   $('lnew').onclick = again(false);
   if (link) { $('loff').onclick = again(true); $('lcopy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => $('lk').select()); }
   $('del').onclick = e => run(e.target, async () => { await api('deleteClient', { id, confirm: $('dc').value }); dirty = false; await clients(); toast('Client deleted'); });
+}
+
+const TEACH = `EVOLVE RESULTS TRACKER
+When I say "log [month] to the tracker" for this client:
+1. Call list_clients in the Evolve Results Tracker connector. Use the exact client name and number ids it returns. Only ever send this project's client.
+2. Read this client's actual files for that month: session notes, transcripts, emails, to-do list, living document and signed agreement. Do not work from memory.
+3. Include only what happened from the first to the last day of that month. Check the date on every item.
+4. Use only facts you can point to in a file. If it is not on file, leave it out. Never guess or fill a gap.
+5. Be exact about status: discussed, drafted, built, tested, live, or approved in writing. Tested is not live. A spoken yes is not written approval.
+6. The client reads a report built from this. Leave out internal comments, upsell ideas, scope concerns, opinions about people, and the names of their customers. Use short, plain sentences.
+7. Call submit_month. In check_these, list your sources with dates, any conflicts between files, and anything I should confirm.
+8. Then tell me what you sent, what you left blank, and what I need to check. It waits in the tracker for my approval, so never say it is saved or final.`;
+async function connect() {
+  const { token } = await api('connector'); D = null; dirty = false; const url = token ? location.origin + '/mcp/' + token : '';
+  const clip = (id, v) => $(id).onclick = () => navigator.clipboard.writeText(v).then(() => toast('Copied'), () => toast('Copy was blocked. Select the text instead.'));
+  app.innerHTML = `<div class="top"><div><h1>Connect Claude</h1><p class="sub">Let your client chats fill in a month for you. You review it before anything is saved.</p></div></div>
+  <div class="card"><h2>1. Connector link</h2><p>Treat this like a password. It can see client names and what you track, and it can leave a month for you to review. It cannot see results, fees or reports, or change anything you have saved.</p>${url ? `<input readonly id="cu" aria-label="Connector link" value="${esc(url)}" style="margin:12px 0">` : ''}<div class="row" style="margin-top:10px">${url ? '<button class="btn small" id="cc">Copy link</button><button class="btn alt small" id="cn">Replace link</button><button class="btn alt small" id="cx">Turn off</button>' : '<button class="btn small" id="cn">Create link</button>'}</div><div class="err" id="err" role="alert"></div></div>
+  <div class="card"><h2>2. Add it to Claude</h2><p>In Claude on the web, open your connector settings, add a custom connector, name it Evolve Results Tracker and paste the link. Leave the sign-in settings empty.</p></div>
+  <div class="card"><h2>3. Teach your client project</h2><p>Paste this into the client project's instructions.</p><textarea readonly id="ct" aria-label="Instructions for the client project" style="min-height:300px;margin:12px 0">${esc(TEACH)}</textarea><button class="btn small" id="ci">Copy instructions</button></div>`;
+  clip('ci', TEACH); if (url) clip('cc', url);
+  const set = off => e => { if (url && !confirm('The current link will stop working. Continue?')) return; run(e.target, async () => { await api('setConnector', { off }); await connect(); }); };
+  $('cn').onclick = set(false); if (url) $('cx').onclick = set(true);
 }
 
 async function codes() {

@@ -5,8 +5,10 @@ const INDEX = 'evolve:clients';
 const cKey = id => 'evolve:client:' + id;
 const mKey = id => 'evolve:months:' + id;
 const sKey = id => 'evolve:submitted:' + id;
+const dKey = id => 'evolve:drafted:' + id;
 const rKey = id => 'evolve:reports:' + id;
 const tKey = t => 'evolve:checkin:' + t;
+const CONNECTOR = 'evolve:connector';
 const CODE = /^[a-z0-9][a-z0-9_-]{5,39}$/;
 const TOOLS = ['review', 'referral'];
 
@@ -55,11 +57,11 @@ export default async function handler(req, res) {
         for (const id of ids) {
           const c = parse(await redis.get(cKey(id)));
           if (!c) continue;
-          const [months, submitted, reports] = await Promise.all([readHash(redis, mKey(id)), readHash(redis, sKey(id)), readHash(redis, rKey(id))]);
+          const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(id)), readHash(redis, sKey(id)), readHash(redis, rKey(id)), readHash(redis, dKey(id))]);
           const last = Object.keys(months).sort().pop() || null;
           clients.push({
             id, business: c.business, contact: c.contact, tier: c.tier, start: c.start, end: c.end,
-            lastMonth: last, recorded: Object.keys(months), submitted: Object.keys(submitted),
+            lastMonth: last, recorded: Object.keys(months), submitted: Object.keys(submitted), drafted: Object.keys(drafted),
             finals: Object.keys(reports).filter(k => reports[k] && reports[k].status === 'final'),
             missingBaselines: c.metrics.filter(m => m.baseline === null).length,
             totals: last ? (({ measured, estimated, fees }) => ({ measured, estimated, fees }))(summarize(c, months, last)) : null
@@ -70,9 +72,9 @@ export default async function handler(req, res) {
       }
       case 'get': {
         const client = await load();
-        const [months, submitted, reports] = await Promise.all([readHash(redis, mKey(b.id)), readHash(redis, sKey(b.id)), readHash(redis, rKey(b.id))]);
+        const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(b.id)), readHash(redis, sKey(b.id)), readHash(redis, rKey(b.id)), readHash(redis, dKey(b.id))]);
         const upTo = isMonth(b.upTo) ? b.upTo : (Object.keys(months).sort().pop() || client.start || '2026-01');
-        return ok({ client: { ...client, id: b.id }, months, submitted, reports, summary: summarize(client, months, upTo) });
+        return ok({ client: { ...client, id: b.id }, months, submitted, reports, drafted, summary: summarize(client, months, upTo) });
       }
       case 'saveClient': {
         const client = cleanClient(b.client || {});
@@ -91,7 +93,7 @@ export default async function handler(req, res) {
         const client = await load();
         need(b.confirm === client.business, 'Type the business name exactly to delete it.');
         if (client.checkinToken) await redis.del(tKey(client.checkinToken));
-        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id));
+        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id), dKey(b.id));
         await redis.srem(INDEX, b.id);
         return ok({});
       }
@@ -102,7 +104,21 @@ export default async function handler(req, res) {
         month.updatedAt = new Date().toISOString();
         await redis.hset(mKey(b.id), { [b.month]: JSON.stringify(month) });
         if (b.usedSubmission) await redis.hdel(sKey(b.id), b.month);
+        if (b.usedDraft) await redis.hdel(dKey(b.id), b.month);
         return ok({});
+      }
+      case 'dropDraft': {
+        await load();
+        need(isMonth(b.month), 'Pick a month.');
+        await redis.hdel(dKey(b.id), b.month);
+        return ok({});
+      }
+      case 'connector':
+        return ok({ token: await redis.get(CONNECTOR) || null });
+      case 'setConnector': {
+        const token = b.off ? null : newId(32);
+        if (token) await redis.set(CONNECTOR, token); else await redis.del(CONNECTOR);
+        return ok({ token });
       }
       case 'checkinLink': {
         const client = await load();
