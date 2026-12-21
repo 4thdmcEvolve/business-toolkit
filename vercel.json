@@ -5,11 +5,16 @@
     { "src": "api/*.js", "use": "@vercel/node" }
   ],
   "routes": [
+    { "src": "/\\.well-known/(.*)", "status": 404 },
+    { "src": "/(register|authorize|token)/?", "status": 404 },
+    { "src": "/mcp/([A-Za-z0-9_-]+)/?", "dest": "/api/mcp.js?token=$1" },
     { "src": "/api/(auth|generate|referral|tracker|checkin)", "dest": "/api/$1.js" },
+    { "src": "/review/?", "dest": "/index.html" },
     { "src": "/(toolkit|referral|tracker|checkin)/?", "dest": "/$1.html" },
-    { "src": "/", "has": [{ "type": "host", "value": "businesstoolkit.4thdmc.space" }], "dest": "/toolkit.html" },
     { "src": "/", "has": [{ "type": "host", "value": "referralrequest.4thdmc.space" }], "dest": "/referral.html" },
     { "src": "/", "has": [{ "type": "host", "value": "evolvetracker.4thdmc.space" }], "dest": "/tracker.html" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    { "src": "/(.*)", "has": [{ "type": "host", "value": "reviewrequest.4thdmc.space" }], "dest": "/index.html" },
+    { "src": "/(.*)", "has": [{ "type": "host", "value": "review-request-tool-eight.vercel.app" }], "dest": "/index.html" },
+    { "src": "/(.*)", "dest": "/toolkit.html" }
   ]
 }
