@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Referral Request Generator | 4THDMC | EVOLVE LLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f4f3f0;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+.container{max-width:680px;margin:0 auto}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:2rem}
+.brand{font-size:11px;font-weight:600;letter-spacing:.1em;color:#C9A84C;margin-bottom:8px}
+.header h1{font-size:28px;font-weight:700;color:#1B3A6B;margin-bottom:6px}
+.header p{font-size:14px;color:#666;line-height:1.6;max-width:480px;margin:0 auto}
+
+/* LOGIN GATE */
+.gate{background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:2rem;max-width:400px;margin:0 auto}
+.gate-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#C9A84C;margin-bottom:8px}
+.gate-title{font-size:18px;font-weight:600;color:#1B3A6B;margin-bottom:6px}
+.gate-sub{font-size:13px;color:#888;margin-bottom:1.5rem;line-height:1.5}
+.gate-field{margin-bottom:1rem}
+.gate-field label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:5px}
+.gate-field input{width:100%;padding:10px 14px;border:1.5px solid #e8e8e4;border-radius:7px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s}
+.gate-field input:focus{border-color:#1B3A6B}
+.gate-err{font-size:13px;color:#dc2626;margin-top:8px;min-height:18px}
+
+/* COUNTER BAR */
+.counter-bar{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:12px 20px;margin-bottom:1.5rem}
+.counter-left{font-size:13px;color:#555}
+.counter-left span{font-weight:700;color:#1B3A6B}
+.counter-track{flex:1;height:6px;background:#e8e8e4;border-radius:3px;margin:0 16px;overflow:hidden}
+.counter-fill{height:100%;background:#1B3A6B;border-radius:3px;transition:width .3s}
+.counter-fill.warning{background:#C9A84C}
+.counter-fill.critical{background:#dc2626}
+.counter-right{font-size:12px;color:#999}
+
+/* MAIN CARD */
+.card{background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:1.75rem}
+.card-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#C9A84C;margin-bottom:8px}
+.card h2{font-size:17px;font-weight:600;color:#1B3A6B;margin-bottom:1.5rem}
+
+.field{margin-bottom:1.25rem}
+.field label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:10px 14px;border:1.5px solid #e8e8e4;border-radius:7px;font-size:14px;font-family:'Inter',sans-serif;color:#1a1a1a;outline:none;transition:border-color .15s;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#1B3A6B}
+.field input::placeholder,.field textarea::placeholder{color:#bbb}
+.field textarea{height:80px;resize:vertical}
+.field .optional{font-size:11px;color:#aaa;margin-left:4px;font-weight:400}
+
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:500px){.field-row{grid-template-columns:1fr}}
+
+.platform-custom{margin-top:8px;display:none}
+.platform-custom.visible{display:block}
+
+/* GENERATE BTN */
+.gen-wrap{margin-top:1.5rem}
+.gen-btn{width:100%;background:#1B3A6B;color:#fff;border:none;border-radius:8px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s}
+.gen-btn:hover{background:#152e56}
+.gen-btn:disabled{background:#ccc;cursor:not-allowed}
+.gen-err{font-size:13px;color:#dc2626;margin-top:8px;min-height:18px}
+
+/* LOADER */
+.loader{text-align:center;padding:2rem;display:none}
+.spinner{width:28px;height:28px;border:3px solid #e8e8e4;border-top-color:#1B3A6B;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-txt{font-size:14px;color:#888}
+
+/* RESULTS */
+.results{display:none;margin-top:1.5rem}
+.result-card{background:#f8f7f4;border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1rem;border:1px solid #e8e8e4}
+.result-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#1B3A6B;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.result-text{font-size:14px;color:#2a2a2a;line-height:1.7;white-space:pre-wrap;margin-bottom:12px}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;border:1.5px solid #1B3A6B;background:transparent;color:#1B3A6B;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{background:#1B3A6B;color:#fff}
+.copy-btn.copied{background:#166534;border-color:#166534;color:#fff}
+
+.platform-note{background:#e8edf5;border-radius:7px;padding:10px 14px;margin-bottom:1rem;font-size:12px;color:#1B3A6B;line-height:1.6}
+.platform-note strong{display:block;margin-bottom:2px}
+
+.new-btn{width:100%;background:transparent;border:1.5px solid #1B3A6B;color:#1B3A6B;border-radius:8px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;margin-top:8px}
+.new-btn:hover{background:#1B3A6B;color:#fff}
+
+/* LOCKED STATE */
+.locked{background:#fff;border-radius:10px;border:1.5px solid #dc2626;padding:2rem;text-align:center;display:none}
+.locked-icon{font-size:32px;margin-bottom:12px}
+.locked-title{font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px}
+.locked-msg{font-size:14px;color:#666;line-height:1.6;margin-bottom:16px}
+.locked-contact{font-size:13px;color:#1B3A6B;font-weight:600}
+.locked-contact a{color:#1B3A6B;text-decoration:none}
+
+/* FOOTER */
+.footer{text-align:center;margin-top:2rem;font-size:11px;color:#bbb}
+
+@media print{body{background:#fff}.counter-bar,.gen-wrap,.new-btn{display:none!important}}
+
+.steps{display:grid;gap:10px;margin:0}
+.tip{border-top:1px solid #eee;padding:12px 0}
+.tip:first-child{border-top:0;padding-top:0}
+.tip strong{display:block;font-size:14px;color:#1B3A6B;margin-bottom:3px}
+.tip p{font-size:13px;color:#555;line-height:1.6}
+.card{margin-bottom:1.25rem}
+details.card summary{cursor:pointer;font-size:17px;font-weight:600;color:#1B3A6B}
+details.card[open] summary{margin-bottom:1.25rem}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#555;line-height:1.5;margin-bottom:1rem}
+.check input{margin-top:3px;width:16px;height:16px;flex:none}
+.hint{font-size:12px;color:#767676;margin-top:5px;line-height:1.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+a.copy-btn{text-decoration:none}
+.result-label{color:#1B3A6B}
+.result-why{font-size:12px;color:#666;margin:-4px 0 10px;line-height:1.5}
+.subject{font-size:13px;color:#555;margin-bottom:8px}
+.warn{background:#fff8e6;border:1px solid #ecd9a0;border-radius:7px;padding:10px 14px;margin-bottom:1rem;font-size:13px;color:#6b5310;line-height:1.6}
+.footer,.footer p{color:#767676}
+.header p,.gate-sub{color:#666}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #C9A84C;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="brand">4THDMC | EVOLVE LLC</div>
+    <h1>Referral Request Generator</h1>
+    <p>Know when to ask, know what to say, and send it by text, email, social media or in person.</p>
+  </div>
+
+  <div class="gate" id="gate">
+    <div class="gate-label">ACCESS REQUIRED</div>
+    <div class="gate-title">Enter your access code</div>
+    <div class="gate-sub">Your code came with your 4THDMC engagement. Contact brandon@4thdmc.com if you need help.</div>
+    <form id="gate-form">
+      <div class="gate-field"><label for="code">Access code</label><input type="password" id="code" autocomplete="current-password" placeholder="Enter your code"></div>
+      <button class="gen-btn" id="gate-btn">Open the Tool</button>
+      <div class="gate-err" id="gate-err" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="tool" hidden>
+    <div class="counter-bar">
+      <div class="counter-left">Requests remaining: <span id="left"></span></div>
+      <div class="counter-track"><div class="counter-fill" id="fill"></div></div>
+      <div class="counter-right" id="used"></div>
+    </div>
+
+    <details class="card" id="how">
+      <summary>How to ask for a referral</summary>
+      <div class="tip"><strong>Ask right after a win</strong><p>The best moment is when someone thanks you, pays happily, leaves a good review or tells you it worked. Ask that day if you can.</p></div>
+      <div class="tip"><strong>Describe one person</strong><p>"Do you know anyone?" gets "I'll think about it." "Who do you know that just bought an older house?" gets a name.</p></div>
+      <div class="tip"><strong>Make it easy to pass on</strong><p>Give them a short note they can forward. They should not have to explain what you do.</p></div>
+      <div class="tip"><strong>Say it out loud first</strong><p>Ask in person or on the phone when you can, then send the text or email so they have something to forward.</p></div>
+      <div class="tip"><strong>Follow up once, then close the loop</strong><p>Check in about a week later. Whatever happens with the referral, thank the person who sent it.</p></div>
+    </details>
+
+    <form class="card" id="form">
+      <div class="card-label">YOUR BUSINESS</div>
+      <h2>Saved on this device for next time</h2>
+      <div class="field-row">
+        <div class="field"><label for="bizName">Business name</label><input id="bizName" required maxlength="120" placeholder="e.g. Smith Plumbing"></div>
+        <div class="field"><label for="ownerName">Your first name <span class="optional">(optional)</span></label><input id="ownerName" maxlength="80" placeholder="e.g. Dana"></div>
+      </div>
+      <div class="field"><label for="offer">What you do, in plain words</label><input id="offer" required maxlength="200" placeholder="e.g. fix and replace water heaters"></div>
+      <div class="field"><label for="idealReferral">Who is a good referral for you?</label><input id="idealReferral" required maxlength="300" placeholder="e.g. homeowners whose water heater is over 10 years old"><div class="hint">One specific kind of person works better than "anyone."</div></div>
+      <div class="field"><label for="contactLink">How should referrals reach you? <span class="optional">(optional but recommended)</span></label><input id="contactLink" maxlength="300" placeholder="Phone number, website or booking link"></div>
+      <label class="check"><input type="checkbox" id="regulated"><span>My industry has rules about referrals or advertising (financial, insurance, legal, medical, real estate and similar).</span></label>
+      <div class="field" id="thanks-wrap"><label for="thankYou">Thank-you for referrals <span class="optional">(optional)</span></label><input id="thankYou" maxlength="200" placeholder="e.g. $25 off your next visit"></div>
+
+      <div class="card-label" style="margin-top:2rem">THIS REQUEST</div>
+      <h2>Who are you asking?</h2>
+      <div class="field-row">
+        <div class="field"><label for="customerName">Their first name</label><input id="customerName" required maxlength="80" placeholder="e.g. Sarah"></div>
+        <div class="field"><label for="relationship">They are a</label><select id="relationship"><option>recent customer</option><option>long-time customer</option><option>past customer</option><option>business partner</option><option>friend or family member</option></select></div>
+      </div>
+      <div class="field"><label for="win">What went well for them?</label><textarea id="win" required maxlength="500" placeholder="e.g. we had hot water back the same afternoon and she said it was easier than she expected"></textarea></div>
+      <button class="gen-btn" id="go">Write My Referral Request</button>
+      <div class="gen-err" id="err" role="alert"></div>
+    </form>
+
+    <div class="loader" id="loader" role="status"><div class="spinner"></div><div class="loader-txt">Writing your referral request...</div></div>
+
+    <div id="results" hidden>
+      <div class="warn" id="reg-note" hidden><strong>Before you send:</strong> get these approved by whoever handles compliance for your business. This tool does not check your industry's rules.</div>
+      <div id="cards"></div>
+      <div class="card">
+        <div class="card-label">DON'T FORGET TO ASK</div>
+        <h2>Put it on your calendar</h2>
+        <div class="btns">
+          <button class="copy-btn" id="ics-follow" type="button">Follow-up in 7 days</button>
+          <button class="copy-btn" id="ics-weekly" type="button">Weekly "ask one person" reminder</button>
+        </div>
+        <div class="hint">Downloads a calendar file. Open it to add the reminder to Google, Apple or Outlook.</div>
+      </div>
+      <button class="new-btn" id="again" type="button">Ask Someone Else</button>
+    </div>
+
+    <div class="locked" id="locked">
+      <div class="locked-title">You've used every request on this code</div>
+      <div class="locked-msg">Contact Brandon to add more.</div>
+      <div class="locked-contact"><a href="mailto:brandon@4thdmc.com">brandon@4thdmc.com</a></div>
+    </div>
+  </div>
+
+  <div class="footer"><p>Begin Anyway. Evolve Always. Repeat Forever.</p><p>© 2026 4THDMC | EVOLVE LLC. All Rights Reserved. | 4thdmc.com</p></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const SAVED = ['bizName','ownerName','offer','idealReferral','contactLink','thankYou'];
+const CARDS = [
+  ['verbalScript','SAY IT OUT LOUD','In person or on a call. Start here if you can.'],
+  ['textVersion','TEXT MESSAGE',''],
+  ['emailVersion','EMAIL',''],
+  ['forwardBlurb','NOTE THEY CAN FORWARD','Send this along so they can pass it straight to a friend.'],
+  ['socialMessage','SOCIAL MEDIA DIRECT MESSAGE',''],
+  ['socialPost','PUBLIC SOCIAL POST','For your own page. It does not name your customer.'],
+  ['followUp','FOLLOW-UP IN A WEEK','Send once if you have not heard back.']
+];
+let code = '', remaining = 0, limit = 0, asked = '';
+
+async function post(url, body) {
+  const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  try { return await r.json(); } catch (e) { return { success:false, error:'The server did not respond. Please try again.' }; }
+}
+function counter() {
+  const pct = limit ? Math.max(0, remaining / limit * 100) : 0;
+  $('left').textContent = remaining;
+  $('used').textContent = (limit - remaining) + ' of ' + limit + ' used';
+  $('fill').style.width = pct + '%';
+  $('fill').className = 'counter-fill' + (pct <= 20 ? ' critical' : pct <= 40 ? ' warning' : '');
+  $('go').disabled = remaining <= 0;
+  $('locked').style.display = remaining <= 0 ? 'block' : 'none';
+}
+function regulatedChanged() { $('thanks-wrap').hidden = $('regulated').checked; }
+
+$('gate-form').onsubmit = async e => {
+  e.preventDefault();
+  const v = $('code').value.trim();
+  if (!v) { $('gate-err').textContent = 'Please enter your access code.'; return; }
+  $('gate-err').textContent = ''; $('gate-btn').disabled = true; $('gate-btn').textContent = 'Checking...';
+  let d; try { d = await post('/api/auth', { password: v, tool: 'referral' }); } catch (x) { d = { error: 'Connection error. Please try again.' }; }
+  $('gate-btn').disabled = false; $('gate-btn').textContent = 'Open the Tool';
+  if (!d.success) { $('gate-err').textContent = d.error || 'Invalid access code.'; return; }
+  code = v; remaining = d.remaining; limit = d.limit;
+  $('gate').hidden = true; $('tool').hidden = false;
+  let known = false;
+  try {
+    const s = JSON.parse(localStorage.getItem('referral-business') || '{}');
+    SAVED.forEach(k => { if (s[k]) { $(k).value = s[k]; known = true; } });
+    $('regulated').checked = !!s.regulated;
+  } catch (x) {}
+  $('how').open = !known;
+  regulatedChanged(); counter();
+};
+$('regulated').onchange = regulatedChanged;
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  if (remaining <= 0) return;
+  const body = { password: code, regulated: $('regulated').checked };
+  [...SAVED, 'customerName', 'relationship', 'win'].forEach(k => body[k] = $(k).value.trim());
+  try { const s = { regulated: body.regulated }; SAVED.forEach(k => s[k] = body[k]); localStorage.setItem('referral-business', JSON.stringify(s)); } catch (x) {}
+  $('err').textContent = ''; $('go').disabled = true; $('loader').style.display = 'block'; $('results').hidden = true;
+  let d; try { d = await post('/api/referral', body); } catch (x) { d = { error: 'Connection error. Please try again.' }; }
+  $('loader').style.display = 'none'; $('go').disabled = false;
+  if (!d.success) { $('err').textContent = d.error || 'Something went wrong. Please try again.'; if (d.locked) { remaining = 0; counter(); } return; }
+  remaining = d.remaining; limit = d.limit; asked = body.customerName; counter();
+  show(d.messages); $('reg-note').hidden = !body.regulated;
+  $('results').hidden = false; $('results').scrollIntoView({ behavior:'smooth' });
+};
+function link(text, href) { const a = document.createElement('a'); a.className = 'copy-btn'; a.textContent = text; a.href = href; return a; }
+function show(m) {
+  $('cards').replaceChildren(...CARDS.map(([key, title, why]) => {
+    const card = document.createElement('div'); card.className = 'result-card';
+    const add = (cls, text) => { const x = document.createElement('div'); x.className = cls; x.textContent = text; card.append(x); };
+    add('result-label', title);
+    if (why) add('result-why', why);
+    if (key === 'emailVersion') add('subject', 'Subject: ' + m.emailSubject);
+    add('result-text', m[key]);
+    const btns = document.createElement('div'); btns.className = 'btns';
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'copy-btn'; copy.textContent = 'Copy';
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(m[key]); copy.textContent = 'Copied'; copy.classList.add('copied'); }
+      catch (x) { copy.textContent = 'Select the text to copy it'; }
+      setTimeout(() => { copy.textContent = 'Copy'; copy.classList.remove('copied'); }, 2000);
+    };
+    btns.append(copy);
+    if (key === 'textVersion' || key === 'followUp') btns.append(link('Open in Messages', 'sms:?&body=' + encodeURIComponent(m[key])));
+    if (key === 'emailVersion') btns.append(link('Open in Email', 'mailto:?subject=' + encodeURIComponent(m.emailSubject) + '&body=' + encodeURIComponent(m[key])));
+    card.append(btns); return card;
+  }));
+}
+function ics(name, title, notes, days, weekly) {
+  const d = new Date(); d.setDate(d.getDate() + days);
+  const p = n => String(n).padStart(2, '0');
+  const day = '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  const clean = s => s.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const out = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//4THDMC EVOLVE LLC//Referral Tool//EN','BEGIN:VEVENT','UID:' + Date.now() + '@4thdmc.com','DTSTAMP:' + stamp,
+    'DTSTART:' + day + 'T090000','DTEND:' + day + 'T091500', ...(weekly ? ['RRULE:FREQ=WEEKLY'] : []),'SUMMARY:' + clean(title),'DESCRIPTION:' + clean(notes),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + clean(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type:'text/calendar' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('ics-follow').onclick = () => ics('referral-follow-up.ics', 'Follow up with ' + asked + ' about a referral', 'Send the follow-up text once. If they sent someone, say thank you.', 7, false);
+$('ics-weekly').onclick = () => ics('weekly-referral-ask.ics', 'Ask one person for a referral', 'Who had a good experience this week? Write the request: ' + location.origin + '/referral', 7, true);
+$('again').onclick = () => { $('results').hidden = true; $('customerName').value = ''; $('win').value = ''; $('customerName').focus(); window.scrollTo({ top: $('form').offsetTop, behavior:'smooth' }); };
+</script>
+</body>
+</html>

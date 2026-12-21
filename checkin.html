@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Monthly Check-In | 4THDMC | EVOLVE LLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f4f3f0;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+.container{max-width:680px;margin:0 auto}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:2rem}
+.brand{font-size:11px;font-weight:600;letter-spacing:.1em;color:#C9A84C;margin-bottom:8px}
+.header h1{font-size:28px;font-weight:700;color:#1B3A6B;margin-bottom:6px}
+.header p{font-size:14px;color:#666;line-height:1.6;max-width:480px;margin:0 auto}
+
+/* LOGIN GATE */
+.gate{background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:2rem;max-width:400px;margin:0 auto}
+.gate-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#C9A84C;margin-bottom:8px}
+.gate-title{font-size:18px;font-weight:600;color:#1B3A6B;margin-bottom:6px}
+.gate-sub{font-size:13px;color:#888;margin-bottom:1.5rem;line-height:1.5}
+.gate-field{margin-bottom:1rem}
+.gate-field label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:5px}
+.gate-field input{width:100%;padding:10px 14px;border:1.5px solid #e8e8e4;border-radius:7px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s}
+.gate-field input:focus{border-color:#1B3A6B}
+.gate-err{font-size:13px;color:#dc2626;margin-top:8px;min-height:18px}
+
+/* COUNTER BAR */
+.counter-bar{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:12px 20px;margin-bottom:1.5rem}
+.counter-left{font-size:13px;color:#555}
+.counter-left span{font-weight:700;color:#1B3A6B}
+.counter-track{flex:1;height:6px;background:#e8e8e4;border-radius:3px;margin:0 16px;overflow:hidden}
+.counter-fill{height:100%;background:#1B3A6B;border-radius:3px;transition:width .3s}
+.counter-fill.warning{background:#C9A84C}
+.counter-fill.critical{background:#dc2626}
+.counter-right{font-size:12px;color:#999}
+
+/* MAIN CARD */
+.card{background:#fff;border-radius:10px;border:1px solid #e8e8e4;padding:1.75rem}
+.card-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#C9A84C;margin-bottom:8px}
+.card h2{font-size:17px;font-weight:600;color:#1B3A6B;margin-bottom:1.5rem}
+
+.field{margin-bottom:1.25rem}
+.field label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:10px 14px;border:1.5px solid #e8e8e4;border-radius:7px;font-size:14px;font-family:'Inter',sans-serif;color:#1a1a1a;outline:none;transition:border-color .15s;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#1B3A6B}
+.field input::placeholder,.field textarea::placeholder{color:#bbb}
+.field textarea{height:80px;resize:vertical}
+.field .optional{font-size:11px;color:#aaa;margin-left:4px;font-weight:400}
+
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:500px){.field-row{grid-template-columns:1fr}}
+
+.platform-custom{margin-top:8px;display:none}
+.platform-custom.visible{display:block}
+
+/* GENERATE BTN */
+.gen-wrap{margin-top:1.5rem}
+.gen-btn{width:100%;background:#1B3A6B;color:#fff;border:none;border-radius:8px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s}
+.gen-btn:hover{background:#152e56}
+.gen-btn:disabled{background:#ccc;cursor:not-allowed}
+.gen-err{font-size:13px;color:#dc2626;margin-top:8px;min-height:18px}
+
+/* LOADER */
+.loader{text-align:center;padding:2rem;display:none}
+.spinner{width:28px;height:28px;border:3px solid #e8e8e4;border-top-color:#1B3A6B;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-txt{font-size:14px;color:#888}
+
+/* RESULTS */
+.results{display:none;margin-top:1.5rem}
+.result-card{background:#f8f7f4;border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1rem;border:1px solid #e8e8e4}
+.result-label{font-size:11px;font-weight:600;letter-spacing:.08em;color:#1B3A6B;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.result-text{font-size:14px;color:#2a2a2a;line-height:1.7;white-space:pre-wrap;margin-bottom:12px}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;border:1.5px solid #1B3A6B;background:transparent;color:#1B3A6B;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{background:#1B3A6B;color:#fff}
+.copy-btn.copied{background:#166534;border-color:#166534;color:#fff}
+
+.platform-note{background:#e8edf5;border-radius:7px;padding:10px 14px;margin-bottom:1rem;font-size:12px;color:#1B3A6B;line-height:1.6}
+.platform-note strong{display:block;margin-bottom:2px}
+
+.new-btn{width:100%;background:transparent;border:1.5px solid #1B3A6B;color:#1B3A6B;border-radius:8px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;margin-top:8px}
+.new-btn:hover{background:#1B3A6B;color:#fff}
+
+/* LOCKED STATE */
+.locked{background:#fff;border-radius:10px;border:1.5px solid #dc2626;padding:2rem;text-align:center;display:none}
+.locked-icon{font-size:32px;margin-bottom:12px}
+.locked-title{font-size:18px;font-weight:700;color:#dc2626;margin-bottom:8px}
+.locked-msg{font-size:14px;color:#666;line-height:1.6;margin-bottom:16px}
+.locked-contact{font-size:13px;color:#1B3A6B;font-weight:600}
+.locked-contact a{color:#1B3A6B;text-decoration:none}
+
+/* FOOTER */
+.footer{text-align:center;margin-top:2rem;font-size:11px;color:#bbb}
+
+@media print{body{background:#fff}.counter-bar,.gen-wrap,.new-btn{display:none!important}}
+
+.steps{display:grid;gap:10px;margin:0}
+.tip{border-top:1px solid #eee;padding:12px 0}
+.tip:first-child{border-top:0;padding-top:0}
+.tip strong{display:block;font-size:14px;color:#1B3A6B;margin-bottom:3px}
+.tip p{font-size:13px;color:#555;line-height:1.6}
+.card{margin-bottom:1.25rem}
+details.card summary{cursor:pointer;font-size:17px;font-weight:600;color:#1B3A6B}
+details.card[open] summary{margin-bottom:1.25rem}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#555;line-height:1.5;margin-bottom:1rem}
+.check input{margin-top:3px;width:16px;height:16px;flex:none}
+.hint{font-size:12px;color:#767676;margin-top:5px;line-height:1.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+a.copy-btn{text-decoration:none}
+.result-label{color:#1B3A6B}
+.result-why{font-size:12px;color:#666;margin:-4px 0 10px;line-height:1.5}
+.subject{font-size:13px;color:#555;margin-bottom:8px}
+.warn{background:#fff8e6;border:1px solid #ecd9a0;border-radius:7px;padding:10px 14px;margin-bottom:1rem;font-size:13px;color:#6b5310;line-height:1.6}
+.footer,.footer p{color:#767676}
+.header p,.gate-sub{color:#666}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #C9A84C;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header"><div class="brand">4THDMC | EVOLVE LLC</div><h1>Monthly Check-In</h1><p id="intro">Loading...</p></div>
+  <form class="card" id="form" hidden>
+    <div class="field"><label for="month">Which month are these numbers for?</label><select id="month"></select></div>
+    <div id="fields"></div>
+    <div class="field"><label for="note">Anything Brandon should know? <span class="optional">(optional)</span></label><textarea id="note" maxlength="2000"></textarea></div>
+    <div class="hint" style="margin-bottom:1rem">Totals only. Please do not include your customers' names or account details. Leave a number blank if you do not know it.</div>
+    <button class="gen-btn" id="go">Send My Numbers</button>
+    <div class="gen-err" id="err" role="alert"></div>
+  </form>
+  <div class="footer"><p>Begin Anyway. Evolve Always. Repeat Forever.</p><p>© 2026 4THDMC | EVOLVE LLC. All Rights Reserved. | 4thdmc.com</p></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const token = location.hash.slice(1);
+const HINT = { money:' ($)', hours:' (hours)', percent:' (%)', days:' (days)', number:'' };
+let metrics = [];
+async function post(body) {
+  try { const r = await fetch('/api/checkin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token, ...body }) }); return await r.json(); }
+  catch (e) { return { success:false, error:'Connection error. Please try again.' }; }
+}
+(async () => {
+  const d = await post({});
+  if (!d.success) { $('intro').textContent = d.error; return; }
+  metrics = d.metrics;
+  $('intro').textContent = d.business + ': a few totals for the month, so we can see what is working.';
+  const now = new Date();
+  for (let back = 0; back < 4; back++) {
+    const m = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    const o = new Option(m.toLocaleDateString('en-US', { month:'long', year:'numeric' }), m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0'));
+    $('month').append(o);
+  }
+  $('month').selectedIndex = now.getDate() <= 20 ? 1 : 0;
+  metrics.forEach(m => {
+    const w = document.createElement('div'); w.className = 'field';
+    const l = document.createElement('label'); l.htmlFor = 'v-' + m.id; l.textContent = m.label + HINT[m.unit];
+    const i = document.createElement('input'); i.id = 'v-' + m.id; i.type = 'number'; i.step = 'any'; i.inputMode = 'decimal';
+    w.append(l, i); $('fields').append(w);
+  });
+  $('form').hidden = false;
+})();
+$('form').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = ''; $('go').disabled = true;
+  const values = {}; metrics.forEach(m => values[m.id] = $('v-' + m.id).value);
+  const d = await post({ month: $('month').value, values, note: $('note').value });
+  $('go').disabled = false;
+  if (!d.success) { $('err').textContent = d.error; return; }
+  $('form').hidden = true; $('intro').textContent = 'Got it, thank you. Brandon has your numbers for ' + $('month').selectedOptions[0].textContent + '.';
+};
+</script>
+</body>
+</html>
