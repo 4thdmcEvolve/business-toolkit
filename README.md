@@ -17,3 +17,7 @@ This project also serves the wider business toolkit. All pages share one Redis d
 Environment variables: `ANTHROPIC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and `TRACKER_ADMIN_KEY` (owner key for the tracker; the tracker stays closed until it is set).
 
 Access codes live at `session:<code>` as `{ limit, used, tools, label }`. A code without `tools` opens the Review Request Generator only. Client data lives under `evolve:*` in Redis and never in this repository.
+
+## Tests
+
+`node test/server.mjs` runs the whole site with a pretend database and AI, and `python3 test/checks.py` checks it. Neither uses real keys or client data.
