@@ -2,6 +2,9 @@ import { getRedis, getIP, parse, hit, sessionKey, codeAllows, askClaude, FAST_MO
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 
+// Seconds this function may run. The newer model thinks before it answers.
+export const config = { maxDuration: 300 };
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   const redis = getRedis();
@@ -53,7 +56,7 @@ RULES:
 Return ONLY valid JSON, no markdown, no extra text:
 {"textVersion":"the text message here","emailVersion":"the email version here"}`;
 
-    const raw = await askClaude({ model: FAST_MODEL, prompt, maxTokens: 900 });
+    const raw = await askClaude({ model: FAST_MODEL, prompt, maxTokens: 8000, oldMaxTokens: 900 });
     let out;
     try { out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { throw new Error('AI response was not valid JSON'); }
     if (![out.textVersion, out.emailVersion].every(v => typeof v === 'string' && v.trim())) throw new Error('AI response was missing a message');
