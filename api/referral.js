@@ -3,6 +3,9 @@ import { getRedis, getIP, parse, hit, sessionKey, codeAllows, askClaude, FAST_MO
 const FIELDS = ['textVersion', 'emailSubject', 'emailVersion', 'socialPost', 'socialMessage', 'verbalScript', 'forwardBlurb', 'followUp'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 
+// Seconds this function may run. The newer model thinks before it answers.
+export const config = { maxDuration: 300 };
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   const redis = getRedis();
@@ -66,7 +69,7 @@ WRITE THESE EIGHT PIECES
 
 Return ONLY valid JSON with exactly these keys, all strings: ${FIELDS.join(', ')}`;
 
-    const raw = await askClaude({ model: FAST_MODEL, prompt, maxTokens: 2500 });
+    const raw = await askClaude({ model: FAST_MODEL, prompt, maxTokens: 8000, oldMaxTokens: 2500 });
     let out;
     try { out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { throw new Error('AI response was not valid JSON'); }
     const missing = FIELDS.filter(k => typeof out[k] !== 'string' || !out[k].trim());

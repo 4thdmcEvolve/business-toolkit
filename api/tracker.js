@@ -21,6 +21,9 @@ async function readHash(redis, key) {
 class Bad extends Error {}
 const need = (ok, msg) => { if (!ok) throw new Bad(msg); };
 
+// Seconds this function may run. The newer model thinks before it answers.
+export const config = { maxDuration: 300 };
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
@@ -169,7 +172,7 @@ FORMAT: plain text. Put each heading on its own line starting with "## ", and li
 ## Systems Status
 ${client.regulated || m.compliance ? '## Compliance and Approvals\n' : ''}## What I Need From You
 ## Next Month`;
-        const text = await askClaude({ model: REPORT_MODEL, prompt, maxTokens: 4000 });
+        const text = await askClaude({ model: REPORT_MODEL, prompt, maxTokens: 16000, oldMaxTokens: 4000 });
         need(text, 'The report came back empty. Please try again.');
         return ok({ text, check: numbersNotOnRecord(text, facts) });
       }
