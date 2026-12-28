@@ -1,5 +1,5 @@
 import { getRedis, getIP, parse, hit, ownerKeyOk, newId, askClaude, REPORT_MODEL } from '../lib/shared.js';
-import { cleanClient, cleanMonth, summarize, isMonth, isId, markReported, reportFacts, numbersNotOnRecord } from '../lib/evolve.js';
+import { cleanClient, cleanMonth, summarize, isMonth, isId, markReported, reportFacts, numbersNotOnRecord, hasNotes, splitNotes, lastFinal, clientVersion, FILE_KINDS, MAX_FILE, fileType, cleanLink } from '../lib/evolve.js';
 
 const INDEX = 'evolve:clients';
 const cKey = id => 'evolve:client:' + id;
@@ -8,6 +8,8 @@ const sKey = id => 'evolve:submitted:' + id;
 const dKey = id => 'evolve:drafted:' + id;
 const rKey = id => 'evolve:reports:' + id;
 const tKey = t => 'evolve:checkin:' + t;
+const sharedKey = id => 'evolve:shared:' + id;
+const fKey = (id, doc) => 'evolve:file:' + id + ':' + doc;
 const CONNECTOR = 'evolve:connector';
 const CODE = /^[a-z0-9][a-z0-9_-]{5,39}$/;
 const TOOLS = ['review', 'referral'];
@@ -76,13 +78,20 @@ export default async function handler(req, res) {
       case 'get': {
         const client = await load();
         const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(b.id)), readHash(redis, sKey(b.id)), readHash(redis, rKey(b.id)), readHash(redis, dKey(b.id))]);
+        // Older drafts can have notes for Brandon inside the text. Show them apart. Nothing is saved until he saves.
+        for (const k of Object.keys(reports)) {
+          const r = reports[k], s = splitNotes(r.text), seen = clientVersion(r);
+          reports[k] = { ...r, text: s.text, notes: [r.notes, s.notes].filter(Boolean).join('\n\n'), moved: !!s.notes, client: seen, blocked: !!lastFinal(r) && !r.hidden && !seen };
+        }
+        const shared = Object.values(await readHash(redis, sharedKey(b.id))).sort((x, y) => y.added.localeCompare(x.added));
         const upTo = isMonth(b.upTo) ? b.upTo : (Object.keys(months).sort().pop() || client.start || '2026-01');
-        return ok({ client: { ...client, id: b.id }, months, submitted, reports, drafted, summary: summarize(client, months, upTo) });
+        return ok({ client: { ...client, id: b.id }, months, submitted, reports, drafted, shared, summary: summarize(client, months, upTo) });
       }
       case 'saveClient': {
         const client = cleanClient(b.client || {});
         need(client.business, 'Business name is required.');
-        need(!client.start || !client.end || client.start <= client.end, 'The end month is before the start month.');
+        need(client.start, 'Pick the first month of the contract.');
+        need(!client.end || client.start <= client.end, 'The end month is before the start month.');
         let id = b.id, old = null;
         if (id) old = await load(); else id = newId(9);
         client.createdAt = old?.createdAt || new Date().toISOString();
@@ -96,7 +105,8 @@ export default async function handler(req, res) {
         const client = await load();
         need(b.confirm === client.business, 'Type the business name exactly to delete it.');
         if (client.checkinToken) await redis.del(tKey(client.checkinToken));
-        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id), dKey(b.id));
+        const files = Object.keys(await readHash(redis, sharedKey(b.id))).map(d => fKey(b.id, d));
+        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id), dKey(b.id), sharedKey(b.id), ...files);
         await redis.srem(INDEX, b.id);
         return ok({});
       }
@@ -127,6 +137,7 @@ export default async function handler(req, res) {
       }
       case 'checkinLink': {
         const client = await load();
+        need(b.off || client.start, 'Add the first month of the contract in Setup, then create the link.');
         if (client.checkinToken) await redis.del(tKey(client.checkinToken));
         client.checkinToken = b.off ? null : newId(24);
         if (client.checkinToken) await redis.set(tKey(client.checkinToken), b.id);
@@ -171,10 +182,13 @@ FORMAT: plain text. Put each heading on its own line starting with "## ", and li
 ## Revenue Impact
 ## Systems Status
 ${client.regulated || m.compliance ? '## Compliance and Approvals\n' : ''}## What I Need From You
-## Next Month`;
-        const text = await askClaude({ model: REPORT_MODEL, prompt, maxTokens: 16000, oldMaxTokens: 4000 });
+## Next Month
+
+NOTES FOR BRANDON: if there is something Brandon should check, such as a conflict or a missing fact, put it after the whole report, under the heading "## Notes for Brandon". The client never sees that section. Never put a comment to Brandon anywhere else. Leave the section out if there is nothing to check.`;
+        const raw = await askClaude({ model: REPORT_MODEL, prompt, maxTokens: 16000, oldMaxTokens: 4000 });
+        const { text, notes } = splitNotes(raw);
         need(text, 'The report came back empty. Please try again.');
-        return ok({ text, check: numbersNotOnRecord(text, facts) });
+        return ok({ text, notes, check: numbersNotOnRecord(text, facts) });
       }
       case 'checkReport': {
         const client = await load();
@@ -187,9 +201,70 @@ ${client.regulated || m.compliance ? '## Compliance and Approvals\n' : ''}## Wha
         need(isMonth(b.month), 'Pick a month.');
         const text = String(b.text || '').slice(0, 30000);
         need(text.trim(), 'The report is empty.');
-        const report = { text, status: b.status === 'final' ? 'final' : 'draft', updatedAt: new Date().toISOString() };
+        const final = b.status === 'final', at = new Date().toISOString();
+        need(!final || !hasNotes(text), 'This report still has notes for you in it. Move them to the private notes box, then mark it final.');
+        const old = parse(await redis.hget(rKey(b.id), b.month));
+        const report = { text, status: final ? 'final' : 'draft', updatedAt: at, notes: String(b.notes ?? old?.notes ?? '').trim().slice(0, 10000) };
+        // Until a new version is marked Final, the client keeps the last one.
+        const kept = final ? { text, at } : lastFinal(old);
+        if (kept) report.final = kept;
+        if (!final && old?.hidden) report.hidden = true;
         await redis.hset(rKey(b.id), { [b.month]: JSON.stringify(report) });
         return ok({ report });
+      }
+      case 'hideReport': {
+        await load();
+        need(isMonth(b.month), 'Pick a month.');
+        const r = parse(await redis.hget(rKey(b.id), b.month));
+        need(r && lastFinal(r), 'This month has no Final report.');
+        await redis.hset(rKey(b.id), { [b.month]: JSON.stringify({ ...r, hidden: !!b.hidden }) });
+        return ok({});
+      }
+      case 'addFile': {
+        await load();
+        const name = String(b.name || '').replace(/[\u0000-\u001f<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+        need(name, 'Give the document a name.');
+        need(FILE_KINDS.includes(b.kind), 'Pick what kind of document it is.');
+        need(typeof b.data === 'string' && b.data.length < MAX_FILE * 1.4, 'That file is too big. The limit is 3 MB.');
+        const buf = Buffer.from(b.data, 'base64');
+        need(buf.length && buf.length <= MAX_FILE, 'That file is empty or over 3 MB.');
+        const type = fileType(buf);
+        need(type, 'Use a PDF, PNG or JPG. Save a Word file as a PDF first.');
+        const doc = newId(9);
+        // The file is saved before it is listed, so the client never sees an entry that will not open.
+        await redis.set(fKey(b.id, doc), 'b64:' + buf.toString('base64'));
+        await redis.hset(sharedKey(b.id), { [doc]: JSON.stringify({ id: doc, kind: b.kind, name, type: type[0], ext: type[1], size: buf.length, added: new Date().toISOString() }) });
+        return ok({ id: doc });
+      }
+      case 'addInvoice': {
+        await load();
+        const name = String(b.name || '').trim().slice(0, 100), url = cleanLink(b.url);
+        need(name, 'Give the invoice a name, such as "Invoice 1042, January".');
+        need(url, 'Paste the full invoice link. It starts with https://');
+        const doc = newId(9);
+        await redis.hset(sharedKey(b.id), { [doc]: JSON.stringify({ id: doc, kind: 'Invoice', name, url, paid: !!b.paid, added: new Date().toISOString() }) });
+        return ok({ id: doc });
+      }
+      case 'setPaid': {
+        await load();
+        const x = isId(b.doc) ? parse(await redis.hget(sharedKey(b.id), b.doc)) : null;
+        need(x && x.url, 'That invoice is not here.');
+        await redis.hset(sharedKey(b.id), { [b.doc]: JSON.stringify({ ...x, paid: !!b.paid }) });
+        return ok({});
+      }
+      case 'getFile': {
+        await load();
+        const x = isId(b.doc) ? parse(await redis.hget(sharedKey(b.id), b.doc)) : null;
+        const data = x && x.type ? await redis.get(fKey(b.id, b.doc)) : null;
+        need(data, 'That document is not here.');
+        return ok({ name: x.name + x.ext, type: x.type, data: String(data).slice(4) });
+      }
+      case 'removeShared': {
+        await load();
+        need(isId(b.doc), 'That item is not here.');
+        await redis.hdel(sharedKey(b.id), b.doc);
+        await redis.del(fKey(b.id, b.doc));
+        return ok({});
       }
       case 'backup': {
         const clients = [];
@@ -197,7 +272,9 @@ ${client.regulated || m.compliance ? '## Compliance and Approvals\n' : ''}## Wha
           const c = parse(await redis.get(cKey(id)));
           if (!c) continue;
           const { checkinToken, ...client } = c;
-          clients.push({ id, client, months: await readHash(redis, mKey(id)), reports: await readHash(redis, rKey(id)) });
+          // Files are too big for this. Their names are listed so nothing goes missing quietly.
+          const shared = Object.values(await readHash(redis, sharedKey(id)));
+          clients.push({ id, client, months: await readHash(redis, mKey(id)), reports: await readHash(redis, rKey(id)), invoices: shared.filter(x => x.url), files_not_included: shared.filter(x => !x.url).map(x => x.kind + ': ' + x.name) });
         }
         return ok({ backup: { evolve_backup: 1, made: new Date().toISOString(), clients } });
       }
@@ -211,7 +288,8 @@ ${client.regulated || m.compliance ? '## Compliance and Approvals\n' : ''}## Wha
           if (!client || !client.business || parse(await redis.get(cKey(x.id)))) { skipped++; continue; }
           const stamp = v => (typeof v === 'string' ? v.slice(0, 40) : new Date().toISOString());
           for (const [k, m] of Object.entries(x.months || {})) if (isMonth(k) && m) await redis.hset(mKey(x.id), { [k]: JSON.stringify({ ...cleanMonth(m, client), updatedAt: stamp(m.updatedAt) }) });
-          for (const [k, r] of Object.entries(x.reports || {})) if (isMonth(k) && r && r.text) await redis.hset(rKey(x.id), { [k]: JSON.stringify({ text: String(r.text).slice(0, 30000), status: r.status === 'final' ? 'final' : 'draft', updatedAt: stamp(r.updatedAt) }) });
+          for (const [k, r] of Object.entries(x.reports || {})) if (isMonth(k) && r && r.text) await redis.hset(rKey(x.id), { [k]: JSON.stringify({ text: String(r.text).slice(0, 30000), status: r.status === 'final' ? 'final' : 'draft', updatedAt: stamp(r.updatedAt), notes: String(r.notes || '').slice(0, 10000), ...(r.final && r.final.text ? { final: { text: String(r.final.text).slice(0, 30000), at: stamp(r.final.at) } } : {}), ...(r.hidden ? { hidden: true } : {}) }) });
+          for (const v of Array.isArray(x.invoices) ? x.invoices.slice(0, 200) : []) if (v && isId(v.id) && cleanLink(v.url)) await redis.hset(sharedKey(x.id), { [v.id]: JSON.stringify({ id: v.id, kind: 'Invoice', name: String(v.name || 'Invoice').slice(0, 100), url: cleanLink(v.url), paid: !!v.paid, added: stamp(v.added) }) });
           await redis.set(cKey(x.id), JSON.stringify({ ...client, checkinToken: null, createdAt: stamp((x.client || {}).createdAt), updatedAt: new Date().toISOString() }));
           await redis.sadd(INDEX, x.id);
           added++;

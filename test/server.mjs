@@ -17,11 +17,11 @@ globalThis.fetch=async(u,o)=>{u=String(u);const J=(x,s=200)=>new Response(JSON.s
  if(u.includes('upstash')){const b=JSON.parse(o.body);if(u.includes('pipeline'))return J(b.map(x=>({result:b64(cmd(x))})));return J({result:b64(cmd(b))})}
  if(u.includes('anthropic')){const p=JSON.parse(o.body);prompts.push(p);if(aiMode==='fail')return J({error:{message:'model not found'}},404);
   const ref=p.messages[0].content.includes('EIGHT PIECES');let t=ref?'```json\n'+JSON.stringify({textVersion:"Hi Sarah, glad we got your hot water back the same day. Know a homeowner with an older water heater? Pass along 423-555-0100, no pressure at all.",emailSubject:"A quick favor, Sarah",emailVersion:"Sarah,\n\nIt was good to get your hot water back & running.",socialPost:"We are looking to meet homeowners.",socialMessage:"Hi Sarah!",verbalScript:"Sarah, quick question.\nIf they say: I can't think of anyone. No problem.",forwardBlurb:"Dana fixed mine the same afternoon.",followUp:"No rush, Sarah."})+'\n```':"## The Short Version\nWe trained the team.\n## Your Numbers\n- Proposals sent: 28\n<script>alert(1)</script>";
-  if(p.messages[0].content.includes('review request messages'))t='{"textVersion":"a","emailVersion":"b"}';if(aiMode==='partial')t='{"textVersion":"x"}';return J({content:[{type:'text',text:t}],stop_reason:'end_turn'})}
+  if(p.messages[0].content.includes('review request messages'))t='{"textVersion":"a","emailVersion":"b"}';if(aiMode==='notes')t='## The Short Version\nHi.\n## Next Month\nGo.\n\n## Notes for Brandon\n- Check the date.';if(aiMode==='partial')t='{"textVersion":"x"}';return J({content:[{type:'text',text:t}],stop_reason:'end_turn'})}
  throw Error('net '+u)};
 const H={};for(const f of['auth','generate','referral','tracker','checkin','mcp'])H[f]=(await import(R+'/api/'+f+'.js')).default;
 http.createServer(async(q,s)=>{const p=q.url.split('?')[0];
- if(p==='/_test'){const c=[];for await(const x of q)c.push(x);const b=JSON.parse(Buffer.concat(c));if(b.ai)aiMode=b.ai;s.end(JSON.stringify({prompt:prompts.at(-1),session:db.get('session:'+b.code)}));return}
+ if(p==='/_test'){const c=[];for await(const x of q)c.push(x);const b=JSON.parse(Buffer.concat(c));if(b.ai)aiMode=b.ai;if(b.put){const h=db.get(b.put[0])||new Map();h.set(b.put[1],b.put[2]);db.set(b.put[0],h)}s.end(JSON.stringify({prompt:prompts.at(-1),session:db.get('session:'+b.code)}));return}
  const mm=p.match(/^\/mcp\/([\w-]+)$/);if(mm)q.url='/api/mcp?token='+mm[1];
  const m=(mm?'/api/mcp':p).match(/^\/api\/(\w+)$/);
  if(m&&H[m[1]]){const c=[];for await(const x of q)c.push(x);try{q.body=JSON.parse(Buffer.concat(c)||'{}')}catch{q.body={}}s.status=x=>(s.statusCode=x,s);s.json=x=>{s.setHeader('content-type','application/json');s.end(JSON.stringify(x))};return H[m[1]](q,s)}
