@@ -5,6 +5,7 @@
     { "src": "api/*.js", "use": "@vercel/node" }
   ],
   "routes": [
+    { "src": "/(checkin|tracker)/?", "headers": { "X-Robots-Tag": "noindex, nofollow, noarchive" }, "continue": true },
     { "src": "/\\.well-known/(.*)", "status": 404 },
     { "src": "/(register|authorize|token)/?", "status": 404 },
     { "src": "/mcp/([A-Za-z0-9_-]+)/?", "dest": "/api/mcp.js?token=$1" },
