@@ -128,13 +128,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .item:first-child{border-top:0;padding-top:0}.item:last-child{padding-bottom:0}
 .item b{display:block;color:#1B3A6B;font-size:15px;overflow-wrap:anywhere}.item span{font-size:13px;color:#666}
 .item>div:first-child{flex:1 1 220px}
+.review{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:1.25rem;padding:1.1rem 1.75rem}.review p{font-size:14px;color:#555;flex:1 1 240px;line-height:1.5}
+.report .range{font-size:24px;line-height:1.3;font-weight:700;color:#1B3A6B;margin:.25rem 0 1.25rem}.report .item span.amt{font-size:15px;font-weight:600;color:#1a1a1a}
 .paid{color:#166534;font-weight:600}
 .empty{font-size:14px;color:#555;line-height:1.6}
 .report h1{font-size:22px;color:#1B3A6B;line-height:1.3}.report .by{font-size:13px;color:#666;margin:4px 0 1rem;line-height:1.6}
 .report h2{font-size:16px;margin:1.4rem 0 .5rem}.report p,.report li{font-size:15px;line-height:1.65;margin-bottom:.5rem;overflow-wrap:anywhere}.report ul{padding-left:1.25rem}
 .report .foot{font-size:12px;color:#767676;margin-top:1.75rem}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
-@media print{body{padding:0;min-height:0}.header,.tabs,.bar,.footer,#msg{display:none!important}.container{max-width:none}.card{border:0;padding:0;margin:0}.report p,.report li{font-size:11.5pt}.report h2{break-after:avoid}}
+@media print{body{padding:0;min-height:0}.header,.tabs,.bar,.footer,.review{display:none!important}.container{max-width:none}.card{border:0;padding:0;margin:0}.report p,.report li{font-size:11.5pt}.report h2{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -142,10 +144,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="header"><div class="brand">4THDMC | EVOLVE LLC</div><h1 id="title">Your Client Page</h1><p id="intro">Loading...</p></div>
   <div id="page" hidden>
     <div class="tabs" role="tablist" id="tabs"></div>
-    <section id="p-reports" role="tabpanel" aria-labelledby="t-reports">
+    <section id="p-reports" role="tabpanel" aria-labelledby="t-reports" hidden>
       <div class="card" id="list"></div>
       <div id="one" hidden><div class="bar"><button class="copy-btn" id="back" type="button">Back to all reports</button><button class="copy-btn" id="pdf" type="button">Save as PDF</button></div><article class="card report" id="report"></article></div>
     </section>
+    <section id="p-findings" role="tabpanel" aria-labelledby="t-findings" hidden><div class="bar"><button class="copy-btn" id="fpdf" type="button">Save as PDF</button></div><article class="card report" id="found"></article></section>
     <section id="p-documents" role="tabpanel" aria-labelledby="t-documents" hidden><div class="card" id="docs"></div><div class="gen-err" id="derr" role="alert"></div></section>
     <section id="p-invoices" role="tabpanel" aria-labelledby="t-invoices" hidden><div class="card" id="invs"></div><p class="hint">Payment happens on the secure invoice page, not here.</p></section>
     <section id="p-numbers" role="tabpanel" aria-labelledby="t-numbers" hidden>
@@ -161,6 +164,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div class="card" id="closed" hidden><p class="empty">There is no month to send numbers for yet.</p></div>
     </section>
   </div>
+  <div class="card review" id="review" hidden><p>How is it going? An honest review helps other local owners decide.</p><a class="copy-btn" href="https://g.page/r/Cdw3-TMwbvodECE/review" target="_blank" rel="noopener noreferrer">Leave a Google review</a></div>
   <div class="footer"><p>Begin Anyway. Evolve Always. Repeat Forever.</p><p>© 2026 4THDMC | EVOLVE LLC. All Rights Reserved. | 4thdmc.com</p></div>
 </div>
 <script>
@@ -177,7 +181,7 @@ async function post(body) {
 }
 function row(name, detail, action, paid) {
   const r = el('div', '', 'item'), l = el('div');
-  l.append(el('b', name), el('span', detail)); if (paid) l.append(' ', el('span', 'Paid', 'paid'));
+  l.append(el('b', name)); if (detail) l.append(el('span', detail)); if (paid) l.append(' ', el('span', 'Paid', 'paid'));
   r.append(l, action); return r;
 }
 function button(text, label, fn) { const b = el('button', text, 'copy-btn'); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = () => fn(b); return b; }
@@ -196,9 +200,18 @@ function showReport(r) {
   }
   out.push(el('p', '4THDMC | EVOLVE LLC | Begin Anyway. Evolve Always. Repeat Forever.', 'foot'));
   $('report').replaceChildren(...out); $('list').hidden = true; $('one').hidden = false;
-  $('pdf').onclick = () => { const was = document.title; document.title = D.business.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/ +/g, ' ') + ' Report ' + r.month; print(); document.title = was; };
+  $('pdf').onclick = () => savePdf('Report ' + r.month);
   scrollTo(0, 0);
 }
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const range = x => x.low === null ? 'Found, not measured yet' : x.low === x.high ? money(x.low) : money(x.low) + ' to ' + money(x.high);
+function showFindings(f) {
+  const by = el('p', '', 'by'); by.append('Begin findings, shared ' + day(f.at), el('br'), 'Prepared by Brandon Russell, 4THDMC | EVOLVE LLC');
+  const rows = el('div'); rows.append(...f.items.map(x => row(x.label, '', el('span', range(x), 'amt'))));
+  $('found').replaceChildren(el('h1', D.business), by, el('h2', 'Estimated revenue at risk each year'), ...(f.high ? [el('p', range(f), 'range')] : []), rows, el('p', 'These are estimates from your audit. They show what may be at risk. They are not promised results.', 'foot'));
+  $('fpdf').onclick = () => savePdf('Begin Findings');
+}
+function savePdf(what) { const was = document.title; document.title = D.business.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/ +/g, ' ') + ' ' + what; print(); document.title = was; }
 $('back').onclick = () => { $('one').hidden = true; $('list').hidden = false; };
 
 async function download(x, b) {
@@ -216,9 +229,9 @@ function tab(key) {
   D = await post({});
   if (!D.success) { $('intro').textContent = D.error; return; }
   $('title').textContent = D.business;
-  const t = D.term;
-  $('intro').textContent = [t.start && 'Contract: ' + nice(t.start) + (t.end ? ' to ' + nice(t.end) : ', ongoing'), t.signed && 'signed ' + day(t.signed + 'T12:00')].filter(Boolean).join(', ') || 'Your reports and documents in one place.';
-  const tabs = [['reports','Your reports'],['documents','Your documents'], ...(D.invoices.length ? [['invoices','Invoices']] : []), ['numbers','Send your numbers']];
+  const t = D.term, begin = D.stage === 'begin';
+  $('intro').textContent = [begin ? 'Begin engagement' : t.start && 'Contract: ' + nice(t.start) + (t.end ? ' to ' + nice(t.end) : ', ongoing'), t.signed && 'signed ' + day(t.signed + 'T12:00')].filter(Boolean).join(', ') || 'Your reports and documents in one place.';
+  const tabs = [...(begin ? [] : [['reports','Your reports']]), ...(begin || D.findings ? [['findings','Begin findings']] : []), ['documents','Your documents'], ...(D.invoices.length ? [['invoices','Invoices']] : []), ...(begin ? [] : [['numbers','Send your numbers']])];
   $('tabs').append(...tabs.map(([k, n]) => { const b = el('button', n); b.type = 'button'; b.id = 't-' + k; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'p-' + k); b.onclick = () => tab(k); return b; }));
   fillList($('list'), D.reports.map(r => row(nice(r.month), 'Finished ' + day(r.finalized), button('Read', 'Read the ' + nice(r.month) + ' report', () => showReport(r)))), 'No finished reports yet. Each monthly report will appear here when it is ready.');
   fillList($('docs'), D.documents.map(x => row(x.name, x.kind + ', added ' + day(x.added), button('Download', 'Download ' + x.name, b => download(x, b)))), 'No documents yet. Your signed contract and other shared documents will appear here.');
@@ -230,7 +243,8 @@ function tab(key) {
     l.htmlFor = i.id = 'v-' + m.id; i.type = 'number'; i.step = 'any'; i.inputMode = 'decimal';
     w.append(l, i); $('fields').append(w);
   });
-  $('page').hidden = false; tab('reports');
+  if (D.findings) showFindings(D.findings); else { $('fpdf').hidden = true; $('found').replaceChildren(el('p', 'Your findings will appear here when they are ready.', 'empty')); }
+  $('page').hidden = $('review').hidden = false; tab(begin ? 'findings' : 'reports');
 })();
 $('form').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = ''; $('go').disabled = true;

@@ -1,9 +1,10 @@
 import { getRedis, getIP, parse, hit } from '../lib/shared.js';
-import { cleanValues, isMonth, isId, clientVersion, checkinMonths } from '../lib/evolve.js';
+import { cleanValues, isMonth, isId, clientVersion, checkinMonths, cleanFindings } from '../lib/evolve.js';
 
 // Client-facing. The private link opens one client's Final reports, shared documents and invoice links,
 // and lets them send in their own monthly numbers. Everything sent back is built field by field below.
-// Drafts, notes, fees, revenue, Begin estimates and entries waiting for review are never put in a reply.
+// Drafts, notes, fees, revenue and entries waiting for review are never put in a reply.
+// Begin findings go only when Brandon has pressed Share, and only the copy he shared.
 async function readHash(redis, key) {
   const raw = (await redis.hgetall(key)) || {};
   return Object.fromEntries(Object.keys(raw).map(k => [k, parse(raw[k])]));
@@ -29,14 +30,14 @@ export default async function handler(req, res) {
       if (!data) return res.status(404).json({ success: false, error: 'That document is no longer here. Contact brandon@4thdmc.com.' });
       return res.status(200).json({ success: true, name: x.name + x.ext, type: x.type, data: String(data).slice(4) });
     }
-    const open = checkinMonths(client);
+    const begin = client.stage === 'begin', open = begin ? { months: [], pick: null } : checkinMonths(client);
     if (!b.values) {
       const [saved, shared] = await Promise.all([readHash(redis, 'evolve:reports:' + id), readHash(redis, 'evolve:shared:' + id)]);
-      const reports = Object.keys(saved).filter(isMonth).sort().reverse().map(month => ({ month, v: clientVersion(saved[month]) })).filter(x => x.v).map(x => ({ month: x.month, text: x.v.text, finalized: x.v.at }));
+      const reports = begin ? [] : Object.keys(saved).filter(isMonth).sort().reverse().map(month => ({ month, v: clientVersion(saved[month]) })).filter(x => x.v).map(x => ({ month: x.month, text: x.v.text, finalized: x.v.at }));
       const items = Object.values(shared).filter(Boolean).sort((x, y) => y.added.localeCompare(x.added));
       return res.status(200).json({
-        success: true, business: client.business, term: { signed: client.signed || '', start: client.start || '', end: client.end || '' },
-        metrics: client.metrics.map(({ id, label, unit }) => ({ id, label, unit })), months: open.months, month: open.pick, reports,
+        success: true, business: client.business, stage: begin ? 'begin' : 'evolve', findings: cleanFindings(client.findings), term: { signed: client.signed || '', start: client.start || '', end: client.end || '' },
+        metrics: begin ? [] : client.metrics.map(({ id, label, unit }) => ({ id, label, unit })), months: open.months, month: open.pick, reports,
         documents: items.filter(x => x.type).map(({ id, kind, name, added }) => ({ id, kind, name, added })),
         invoices: items.filter(x => x.url).map(({ name, url, paid, added }) => ({ name, url, paid: !!paid, added }))
       });

@@ -76,7 +76,7 @@ async function callTool(redis, name, a) {
     for (const c of clients) {
       const [saved, waiting] = await Promise.all([redis.hkeys('evolve:months:' + c.id), redis.hkeys('evolve:drafted:' + c.id)]);
       rows.push({
-        client: c.business, engagement: c.tier, first_month: c.start, last_month: c.end, regulated: c.regulated,
+        client: c.business, stage: c.stage || 'evolve', engagement: c.tier, first_month: c.start, last_month: c.end, regulated: c.regulated,
         numbers: c.metrics.map(m => ({ id: m.id, label: m.label, unit: m.unit })),
         active_categories: LEAKS.filter(([k]) => c.leaks[k].active).map(([k]) => k),
         months_saved: (saved || []).sort(), months_waiting_for_review: (waiting || []).sort()
@@ -86,6 +86,7 @@ async function callTool(redis, name, a) {
   }
   const c = clients.find(x => x.business.toLowerCase() === String(a.client || '').trim().toLowerCase());
   if (!c) throw new Error('No client named "' + a.client + '". Use the exact name from list_clients.');
+  if (c.stage === 'begin') throw new Error('This client is still in Begin. Months start when they move to Evolve.');
   if (!isMonth(a.month)) throw new Error('Month must look like 2026-12.');
   if (c.start && a.month < c.start || c.end && a.month > c.end) throw new Error('That month is outside this engagement (' + c.start + ' to ' + (c.end || 'open') + ').');
   const ids = c.metrics.map(m => m.id);
