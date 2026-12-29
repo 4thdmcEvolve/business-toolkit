@@ -1,5 +1,5 @@
 import { getRedis, getIP, parse, hit, ownerKeyOk, newId, askClaude, REPORT_MODEL } from '../lib/shared.js';
-import { cleanClient, cleanMonth, summarize, isMonth, isId, markReported, reportFacts, numbersNotOnRecord, hasNotes, splitNotes, lastFinal, clientVersion, FILE_KINDS, MAX_FILE, fileType, cleanLink } from '../lib/evolve.js';
+import { cleanClient, cleanMonth, summarize, isMonth, isId, markReported, reportFacts, numbersNotOnRecord, hasNotes, splitNotes, lastFinal, clientVersion, makeFindings, cleanFindings, FILE_KINDS, MAX_FILE, fileType, cleanLink } from '../lib/evolve.js';
 
 const INDEX = 'evolve:clients';
 const cKey = id => 'evolve:client:' + id;
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
           const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(id)), readHash(redis, sKey(id)), readHash(redis, rKey(id)), readHash(redis, dKey(id))]);
           const last = Object.keys(months).sort().pop() || null;
           clients.push({
-            id, business: c.business, contact: c.contact, tier: c.tier, start: c.start, end: c.end,
+            id, business: c.business, contact: c.contact, tier: c.tier, stage: c.stage || 'evolve', findingsShared: !!c.findings, start: c.start, end: c.end,
             lastMonth: last, recorded: Object.keys(months), submitted: Object.keys(submitted), drafted: Object.keys(drafted),
             finals: Object.keys(reports).filter(k => reports[k] && reports[k].status === 'final'),
             missingBaselines: c.metrics.filter(m => m.baseline === null).length,
@@ -85,7 +85,7 @@ export default async function handler(req, res) {
         }
         const shared = Object.values(await readHash(redis, sharedKey(b.id))).sort((x, y) => y.added.localeCompare(x.added));
         const upTo = isMonth(b.upTo) ? b.upTo : (Object.keys(months).sort().pop() || client.start || '2026-01');
-        return ok({ client: { ...client, id: b.id }, months, submitted, reports, drafted, shared, summary: summarize(client, months, upTo) });
+        return ok({ client: { ...client, stage: client.stage || 'evolve', id: b.id }, findings: makeFindings(client), months, submitted, reports, drafted, shared, summary: summarize(client, months, upTo) });
       }
       case 'saveClient': {
         const client = cleanClient(b.client || {});
@@ -97,6 +97,7 @@ export default async function handler(req, res) {
         client.createdAt = old?.createdAt || new Date().toISOString();
         client.updatedAt = new Date().toISOString();
         client.checkinToken = old?.checkinToken || null;
+        client.findings = old?.findings || null;
         await redis.set(cKey(id), JSON.stringify(client));
         await redis.sadd(INDEX, id);
         return ok({ id });
@@ -143,6 +144,14 @@ export default async function handler(req, res) {
         if (client.checkinToken) await redis.set(tKey(client.checkinToken), b.id);
         await redis.set(cKey(b.id), JSON.stringify(client));
         return ok({ token: client.checkinToken });
+      }
+      case 'shareFindings': {
+        const client = await load();
+        const f = b.off ? null : makeFindings(client);
+        need(b.off || f.items.length, 'There are no findings yet. Import the Revenue Leak Audit file or mark the categories in Setup.');
+        client.findings = f ? { ...f, at: new Date().toISOString() } : null;
+        await redis.set(cKey(b.id), JSON.stringify(client));
+        return ok({});
       }
       case 'draftReport': {
         const client = await load();
@@ -290,7 +299,7 @@ NOTES FOR BRANDON: if there is something Brandon should check, such as a conflic
           for (const [k, m] of Object.entries(x.months || {})) if (isMonth(k) && m) await redis.hset(mKey(x.id), { [k]: JSON.stringify({ ...cleanMonth(m, client), updatedAt: stamp(m.updatedAt) }) });
           for (const [k, r] of Object.entries(x.reports || {})) if (isMonth(k) && r && r.text) await redis.hset(rKey(x.id), { [k]: JSON.stringify({ text: String(r.text).slice(0, 30000), status: r.status === 'final' ? 'final' : 'draft', updatedAt: stamp(r.updatedAt), notes: String(r.notes || '').slice(0, 10000), ...(r.final && r.final.text ? { final: { text: String(r.final.text).slice(0, 30000), at: stamp(r.final.at) } } : {}), ...(r.hidden ? { hidden: true } : {}) }) });
           for (const v of Array.isArray(x.invoices) ? x.invoices.slice(0, 200) : []) if (v && isId(v.id) && cleanLink(v.url)) await redis.hset(sharedKey(x.id), { [v.id]: JSON.stringify({ id: v.id, kind: 'Invoice', name: String(v.name || 'Invoice').slice(0, 100), url: cleanLink(v.url), paid: !!v.paid, added: stamp(v.added) }) });
-          await redis.set(cKey(x.id), JSON.stringify({ ...client, checkinToken: null, createdAt: stamp((x.client || {}).createdAt), updatedAt: new Date().toISOString() }));
+          await redis.set(cKey(x.id), JSON.stringify({ ...client, checkinToken: null, findings: cleanFindings((x.client || {}).findings), createdAt: stamp((x.client || {}).createdAt), updatedAt: new Date().toISOString() }));
           await redis.sadd(INDEX, x.id);
           added++;
         }
