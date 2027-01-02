@@ -102,7 +102,7 @@ app.addEventListener('input', e => { if (e.target.closest('[data-form]')) dirty 
 function login(msg = '') {
   $('nav').hidden = true; dirty = false;
   app.innerHTML = `<form class="card gate" id="f"><h2>Owner access</h2><label>Tracker key<input id="k" type="password" autocomplete="current-password"></label><div class="err" id="err" role="alert">${esc(msg)}</div><button class="btn">Open tracker</button></form>`;
-  $('f').onsubmit = e => { e.preventDefault(); key = $('k').value; run(e.submitter, async () => { await clients(); sessionStorage.setItem('tracker-key', key); }); };
+  $('f').onsubmit = e => { e.preventDefault(); key = $('k').value; run(e.submitter, async () => { await clients(); sessionStorage.setItem('tracker-key', key); mine(); }); };
 }
 $('nav').onclick = e => {
   const go = e.target.dataset.go; if (!go || !leaveOk()) return; dirty = false;
@@ -110,6 +110,9 @@ $('nav').onclick = e => {
   else run(null, go === 'codes' ? codes : go === 'claude' ? connect : clients);
 };
 
+// Marks this browser as Brandon's, so looking at a client page here is not counted as the client opening it.
+const mine = () => { try { localStorage.setItem('evolve-owner', '1'); } catch (x) {} };
+const stamp = s => new Date(s).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 async function clients() {
   const { clients: list } = await api('list'); $('nav').hidden = false; D = null; const last = shift(thisMonth(), -1);
   const flags = c => {
@@ -125,7 +128,7 @@ async function clients() {
     return out.map(([k, t]) => `<span class="pill ${k}">${esc(t)}</span>`).join('');
   };
   app.innerHTML = `<div class="top"><div><h1>Clients</h1><p class="sub">Starting numbers, monthly results and reports. Begin clients move to Evolve on the same record.</p></div><div class="row"><label class="btn alt" style="color:var(--navy);font-size:14px">Import file<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn alt" id="bak">Back up</button><label class="btn alt" style="color:var(--navy);font-size:14px">Restore<input type="file" id="res" accept=".json,application/json" hidden></label><button class="btn" id="new">Add client</button></div></div><div class="err" id="err" role="alert"></div>
-  ${list.length ? `<div class="card scroll"><table><thead><tr><th>Client</th><th>Engagement</th><th>Needs attention</th><th class="n">Measured revenue</th><th class="n">Estimated revenue</th></tr></thead><tbody>${list.map(c => `<tr><td><button class="link" data-id="${esc(c.id)}">${esc(c.business)}</button><div class="sub">${esc(c.contact)}</div></td><td>${esc([c.stage === 'begin' ? 'Begin' : '', c.tier].filter(Boolean).join(', ') || '–')}<div class="sub">${c.start ? esc(nice(c.start)) + ' to ' + (c.end ? esc(nice(c.end)) : 'open') : ''}</div></td><td>${flags(c)}</td><td class="n">${c.totals ? fmt(c.totals.measured, 'money') : '–'}</td><td class="n">${c.totals ? fmt(c.totals.estimated, 'money') : '–'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card"><h2>No clients yet</h2><p>Add one by hand, or import the JSON file from the Revenue Leak Audit or the Begin Session Tool to bring their leak ranges in.</p></div>`}`;
+  ${list.length ? `<div class="card scroll"><table><thead><tr><th>Client</th><th>Engagement</th><th>Needs attention</th><th class="n">Measured revenue</th><th class="n">Estimated revenue</th></tr></thead><tbody>${list.map(c => `<tr><td><button class="link" data-id="${esc(c.id)}">${esc(c.business)}</button><div class="sub">${esc(c.contact)}</div><div class="sub">${!c.hasLink ? 'No link right now' : c.opened && !(c.linkAt > c.opened) ? 'Page last opened ' + esc(stamp(c.opened)) : c.linkAt ? 'Link not opened yet' : 'No visits recorded yet'}</div></td><td>${esc([c.stage === 'begin' ? 'Begin' : '', c.tier].filter(Boolean).join(', ') || '–')}<div class="sub">${c.start ? esc(nice(c.start)) + ' to ' + (c.end ? esc(nice(c.end)) : 'open') : ''}</div></td><td>${flags(c)}</td><td class="n">${c.totals ? fmt(c.totals.measured, 'money') : '–'}</td><td class="n">${c.totals ? fmt(c.totals.estimated, 'money') : '–'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card"><h2>No clients yet</h2><p>Add one by hand, or import the JSON file from the Revenue Leak Audit or the Begin Session Tool to bring their leak ranges in.</p></div>`}`;
   $('bak').onclick = e => run(e.target, async () => {
     const { backup } = await api('backup'), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' })); a.download = 'Evolve Tracker Backup ' + new Date().toLocaleDateString('en-CA') + '.json'; a.click();
@@ -159,9 +162,9 @@ function draw() {
   dirty = false; const c = D.client, begin = c.stage === 'begin';
   if (begin && ['results', 'month', 'report'].includes(tab)) tab = 'findings';
   app.innerHTML = `<div class="top"><div><h1>${esc(c.business)}</h1><p class="sub">${esc([c.contact, begin && 'Begin', c.tier, c.start && nice(c.start) + ' to ' + (c.end ? nice(c.end) : 'open')].filter(Boolean).join(' · '))}</p></div></div>
-  <div class="tabs">${[...(begin ? [] : [['results','Results'],['month','Record a month'],['report','Monthly report']]),['findings','Begin findings'],['files','Documents and invoices'],['setup','Setup']].map(([k, t]) => `<button data-tab="${k}" aria-current="${k === tab}">${t}</button>`).join('')}</div><div id="body"></div>`;
+  <div class="tabs">${[...(begin ? [] : [['results','Results'],['month','Record a month'],['report','Monthly report']]),['findings','Begin findings'],['files','Documents and invoices'],['activity','Client activity'],['setup','Setup']].map(([k, t]) => `<button data-tab="${k}" aria-current="${k === tab}">${t}</button>`).join('')}</div><div id="body"></div>`;
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === tab || !leaveOk()) return; tab = b.dataset.tab; draw(); });
-  ({ results, month: monthForm, report, findings, files, setup })[tab]();
+  ({ results, month: monthForm, report, findings, files, activity, setup })[tab]();
 }
 function spark(m) {
   if (m.points.length < 2) return '';
@@ -272,6 +275,17 @@ function report() {
   $('pdf').onclick = () => { $('print').innerHTML = reportHtml(text(), true); print(); };
   $('word').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt;line-height:1.4}h1,h2{color:#1B3A6B}h1{font-size:20pt}h2{font-size:14pt}</style></head><body>' + reportHtml(text(), true) + '</body></html>'], { type: 'application/msword' })); a.download = (D.client.business + ' Report ' + month).replace(/[^\p{L}\p{N}._ -]/gu, '').replace(/ +/g, ' ') + '.doc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 }
+function activity() {
+  const c = D.client, v = D.views, begin = c.stage === 'begin', open = v.open, since = open && !(c.checkinAt > open.last);
+  const rows = [['Client page', 'open'], ...(c.findings ? [['Begin findings', 'findings', c.findings.at]] : []),
+    ...(begin ? [] : Object.keys(D.reports).filter(m => D.reports[m].client).sort().reverse().map(m => [nice(m) + ' report', 'report:' + m, D.reports[m].client.at])),
+    ...D.shared.map(x => [x.name, (x.url ? 'invoice:' : 'file:') + x.id])];
+  const say = (k, changed) => { const x = v[k]; return !x ? '<span class="pill">Not opened</span>' : changed > x.last ? '<span class="pill due">New version not opened</span>' : '<span class="pill ok">Opened</span>'; };
+  const state = !c.checkinToken ? 'This client has no link right now.' : since ? 'Last opened ' + stamp(open.last) + '.' : c.checkinAt ? 'Not opened since you made this link on ' + stamp(c.checkinAt) + '.' : 'No visits recorded yet. This link was made before tracking started, so earlier visits were not counted.';
+  $('body').innerHTML = `<div class="card"><h2>Client activity</h2><p id="astate">${esc(state)}</p><div class="scroll" style="margin-top:12px"><table><thead><tr><th>What</th><th>Status</th><th>First opened</th><th>Last opened</th><th class="n">Visits</th></tr></thead><tbody>${rows.map(([t, k, at]) => `<tr><td>${esc(t)}</td><td>${say(k, at)}</td><td>${v[k] ? esc(stamp(v[k].first)) : '–'}</td><td>${v[k] ? esc(stamp(v[k].last)) : '–'}</td><td class="n">${v[k] ? v[k].n : 0}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sub" style="margin-top:12px">This shows that someone with the link opened it, not who. Opening the same thing again within 30 minutes counts once. Your own visits are not counted in a browser where you have signed in here. A private window does count.</p>
+  <p class="sub" style="margin-top:8px">${D.alerts ? 'Email alerts are on. You get one the first time a new link is opened, then at most one a day for each client.' : 'Email alerts are off. To turn them on, add BREVO_API_KEY to the business-toolkit project in Vercel and redeploy.'}</p></div>`;
+}
 const KINDS = ['Signed contract', 'Begin findings', 'Proposal', 'Plan', 'Guide', 'Other document'];
 function files() {
   const docs = D.shared.filter(x => !x.url), inv = D.shared.filter(x => x.url), when = x => esc(day(x.added));
@@ -365,6 +379,7 @@ async function codes() {
   });
 }
 if (key) run(null, clients).then(() => { if (!app.innerHTML) login(); }); else login();
+if (key) mine();
 </script>
 </body>
 </html>
