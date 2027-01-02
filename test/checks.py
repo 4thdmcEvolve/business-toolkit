@@ -77,7 +77,7 @@ pdf=base64.b64encode(b'%PDF-1.4 hello').decode(); r=T('addFile',id=h,kind='Signe
 f=V(t,file=d[0]['id']); ck('document opens',f[0]==200 and f[1]['data']==pdf and f[1]['name']=='Contract 2026.pdf',f); ck('not through another client',V(ot,file=d[0]['id'])[0]==404 and V(ot)[1]['documents']==[])
 ck('bad files refused',T('addFile',id=h,kind='Plan',name='x',data=base64.b64encode(b'<html>').decode())[0]==400)
 ck('bad invoice links refused',all(T('addInvoice',id=h,name='I',url=q)[0]==400 for q in('javascript:alert(1)','http://a.com','x')))
-T('addInvoice',id=h,name='Invoice 1',url='https://example.com/pay'); x=[q for q in T('get',id=h)[1]['shared'] if q.get('url')][0]; T('setPaid',id=h,doc=x['id'],paid=True); q=V(t)[1]['invoices']; ck('invoice shows as paid',q[0]['paid'] and q[0]['url']=='https://example.com/pay' and set(q[0])=={'name','url','paid','added'},q)
+T('addInvoice',id=h,name='Invoice 1',url='https://example.com/pay'); x=[q for q in T('get',id=h)[1]['shared'] if q.get('url')][0]; T('setPaid',id=h,doc=x['id'],paid=True); q=V(t)[1]['invoices']; ck('invoice shows as paid',q[0]['paid'] and q[0]['url']=='https://example.com/pay' and set(q[0])=={'id','name','url','paid','added'},q)
 y=date.today(); n=y.year*12+y.month-1; mm=lambda k:'%d-%02d'%(k//12,k%12+1); v=V(t)[1]; want=[mm(k) for k in range(min(n,2027*12+2),2026*12+8,-1)]; ck('months run from the first month',v['months']==want and v['month']==(mm(n-1) if mm(n-1) in want else want[0]),v['months'])
 ck('month outside the contract refused',V(t,month='2026-09',values={'p':1})[0]==400)
 B=T('backup')[1]['backup']; T('removeShared',id=h,doc=d[0]['id']); ck('removed document is gone',V(t,file=d[0]['id'])[0]==404)
@@ -93,6 +93,20 @@ g=T('get',id=h)[1]['client']; g['leaks']['conversion']['high']=99999; T('saveCli
 T('addFile',id=h,kind='Begin findings',name='Findings',data=pdf); g=T('get',id=h)[1]['client']; g['stage']='evolve'; g['end']='2027-03'; T('saveClient',id=h,client=g); v=V(t)[1]; ck('moving to Evolve keeps link, findings and files',v['stage']=='evolve' and v['findings']['high']==104319 and len(v['documents'])==1 and '2026-10' in v['months'] and len(v['metrics'])==1,v)
 B=T('backup')[1]['backup']; T('deleteClient',id=h,confirm='Begin Test Co'); T('restore',backup=B); t=T('checkinLink',id=h)[1]['token']; ck('restore keeps shared findings',V(t)[1]['findings']['high']==104319)
 T('shareFindings',id=h,off=True); ck('findings can be hidden',V(t)[1]['findings'] is None); ck('older clients count as Evolve',V(T('checkinLink',id=o)[1]['token'])[1]['stage']=='evolve')
+# --- client activity ---
+def W(i): return T('get',id=i)[1]['views']
+h=T('saveClient',client={'business':'Activity Test Co','start':'2026-10'})[1]['id']; T('saveReport',id=h,month='2026-10',text='Hi.',status='final'); T('saveReport',id=h,month='2026-11',text='Draft.',status='draft')
+T('addFile',id=h,kind='Plan',name='Plan',data=pdf); T('addInvoice',id=h,name='Inv',url='https://example.com/p'); t=T('checkinLink',id=h)[1]['token']
+row=lambda:[x for x in T('list')[1]['clients'] if x['id']==h][0]
+ck('nothing opened at first',W(h)=={} and row()['opened'] is None and row()['linkAt'])
+V(t,own=True); ck('own visits are not counted',W(h)=={}); V(t); V(t); w=W(h); ck('opens are recorded, repeats count once',w['open']['n']==1 and row()['opened']==w['open']['last'],w)
+v=V(t)[1]; V(t,seen='report',key='2026-10'); V(t,seen='report',key='2026-11'); V(t,file=v['documents'][0]['id']); V(t,seen='invoice',key=v['invoices'][0]['id']); V(t,seen='findings'); V(t,seen='invoice',key='nope1234'); V(t,seen='x',key='y')
+ck('reports, files and invoices are recorded, nothing else',sorted(W(h))==sorted(['open','report:2026-10','file:'+v['documents'][0]['id'],'invoice:'+v['invoices'][0]['id']]),list(W(h))); ck('client reply has no activity in it','views' not in v and 'first' not in json.dumps(v))
+old=json.dumps({'n':1,'first':'2026-12-01T00:00:00.000Z','last':'2026-12-01T00:00:00.000Z'}); P('/_test',{'put':['evolve:views:'+h,'open',old]}); V(t); w=W(h)['open']; ck('later visit counts again',w['n']==2 and w['first'].startswith('2026-12-01'),w)
+M=lambda:P('/_test',{})[1]['mails']
+ck('no alert without a key',M()==[]); P('/_test',{'brevo':'good'}); V(t); V(t); e=M(); ck('one alert, to Brandon only, without the link',len(e)==1 and e[0]['to']==[{'email':'brandon@4thdmc.com'}] and t not in json.dumps(e) and 'Activity Test Co opened' in e[0]['subject'],e)
+t=T('checkinLink',id=h)[1]['token']; V(t); ck('a new link alerts again and counts again',len(M())==2 and W(h)['open']['n']==3); P('/_test',{'brevo':'bad'}); t=T('checkinLink',id=h)[1]['token']; ck('a failed alert never breaks the page',V(t)[0]==200); P('/_test',{'brevo':''})
+g=T('get',id=h)[1]['client']; T('saveClient',id=h,client=g); ck('saving setup keeps the link date',row()['linkAt'] and V(t)[0]==200); T('deleteClient',id=h,confirm='Activity Test Co')
 for _ in range(20): P('/api/auth',{'password':'wrong'})
 ck('code guessing blocked',P('/api/auth',{'password':'oldcode'})[0]==429)
 for _ in range(9): P('/api/tracker',{'action':'list'},'bad')

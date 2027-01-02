@@ -1,5 +1,6 @@
 import { getRedis, getIP, parse, hit, ownerKeyOk, newId, askClaude, REPORT_MODEL } from '../lib/shared.js';
 import { cleanClient, cleanMonth, summarize, isMonth, isId, markReported, reportFacts, numbersNotOnRecord, hasNotes, splitNotes, lastFinal, clientVersion, makeFindings, cleanFindings, FILE_KINDS, MAX_FILE, fileType, cleanLink } from '../lib/evolve.js';
+import { vKey } from '../lib/activity.js';
 
 const INDEX = 'evolve:clients';
 const cKey = id => 'evolve:client:' + id;
@@ -62,10 +63,10 @@ export default async function handler(req, res) {
         for (const id of ids) {
           const c = parse(await redis.get(cKey(id)));
           if (!c) continue;
-          const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(id)), readHash(redis, sKey(id)), readHash(redis, rKey(id)), readHash(redis, dKey(id))]);
+          const [months, submitted, reports, drafted, opened] = await Promise.all([readHash(redis, mKey(id)), readHash(redis, sKey(id)), readHash(redis, rKey(id)), readHash(redis, dKey(id)), redis.hget(vKey(id), 'open')]);
           const last = Object.keys(months).sort().pop() || null;
           clients.push({
-            id, business: c.business, contact: c.contact, tier: c.tier, stage: c.stage || 'evolve', findingsShared: !!c.findings, start: c.start, end: c.end,
+            id, business: c.business, contact: c.contact, tier: c.tier, stage: c.stage || 'evolve', findingsShared: !!c.findings, hasLink: !!c.checkinToken, linkAt: c.checkinAt || null, opened: parse(opened)?.last || null, start: c.start, end: c.end,
             lastMonth: last, recorded: Object.keys(months), submitted: Object.keys(submitted), drafted: Object.keys(drafted),
             finals: Object.keys(reports).filter(k => reports[k] && reports[k].status === 'final'),
             missingBaselines: c.metrics.filter(m => m.baseline === null).length,
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
       }
       case 'get': {
         const client = await load();
-        const [months, submitted, reports, drafted] = await Promise.all([readHash(redis, mKey(b.id)), readHash(redis, sKey(b.id)), readHash(redis, rKey(b.id)), readHash(redis, dKey(b.id))]);
+        const [months, submitted, reports, drafted, views] = await Promise.all([readHash(redis, mKey(b.id)), readHash(redis, sKey(b.id)), readHash(redis, rKey(b.id)), readHash(redis, dKey(b.id)), readHash(redis, vKey(b.id))]);
         // Older drafts can have notes for Brandon inside the text. Show them apart. Nothing is saved until he saves.
         for (const k of Object.keys(reports)) {
           const r = reports[k], s = splitNotes(r.text), seen = clientVersion(r);
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
         }
         const shared = Object.values(await readHash(redis, sharedKey(b.id))).sort((x, y) => y.added.localeCompare(x.added));
         const upTo = isMonth(b.upTo) ? b.upTo : (Object.keys(months).sort().pop() || client.start || '2026-01');
-        return ok({ client: { ...client, stage: client.stage || 'evolve', id: b.id }, findings: makeFindings(client), months, submitted, reports, drafted, shared, summary: summarize(client, months, upTo) });
+        return ok({ client: { ...client, stage: client.stage || 'evolve', id: b.id }, findings: makeFindings(client), months, submitted, reports, drafted, shared, views, alerts: !!process.env.BREVO_API_KEY, summary: summarize(client, months, upTo) });
       }
       case 'saveClient': {
         const client = cleanClient(b.client || {});
@@ -97,6 +98,7 @@ export default async function handler(req, res) {
         client.createdAt = old?.createdAt || new Date().toISOString();
         client.updatedAt = new Date().toISOString();
         client.checkinToken = old?.checkinToken || null;
+        client.checkinAt = old?.checkinAt || null;
         client.findings = old?.findings || null;
         await redis.set(cKey(id), JSON.stringify(client));
         await redis.sadd(INDEX, id);
@@ -107,7 +109,7 @@ export default async function handler(req, res) {
         need(b.confirm === client.business, 'Type the business name exactly to delete it.');
         if (client.checkinToken) await redis.del(tKey(client.checkinToken));
         const files = Object.keys(await readHash(redis, sharedKey(b.id))).map(d => fKey(b.id, d));
-        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id), dKey(b.id), sharedKey(b.id), ...files);
+        await redis.del(cKey(b.id), mKey(b.id), sKey(b.id), rKey(b.id), dKey(b.id), sharedKey(b.id), vKey(b.id), ...files);
         await redis.srem(INDEX, b.id);
         return ok({});
       }
@@ -141,6 +143,7 @@ export default async function handler(req, res) {
         need(b.off || client.start, 'Add the first month of the contract in Setup, then create the link.');
         if (client.checkinToken) await redis.del(tKey(client.checkinToken));
         client.checkinToken = b.off ? null : newId(24);
+        client.checkinAt = b.off ? null : new Date().toISOString();
         if (client.checkinToken) await redis.set(tKey(client.checkinToken), b.id);
         await redis.set(cKey(b.id), JSON.stringify(client));
         return ok({ token: client.checkinToken });
